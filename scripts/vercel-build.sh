@@ -15,6 +15,12 @@ if [ -z "$MIGRATE_URL" ]; then
   exit 1
 fi
 
+# Auth.js needs AUTH_SECRET at runtime (not at build time). Warn early so a
+# missing secret shows up in the build log rather than as a sign-in error.
+if [ -z "${AUTH_SECRET:-}" ]; then
+  echo "vercel-build: warning: AUTH_SECRET is not set; sign-in will fail at runtime" >&2
+fi
+
 case "$MIGRATE_URL" in
   *-pooler.*)
     echo "vercel-build: no unpooled connection string found; running migrations through the pooler" >&2
