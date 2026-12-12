@@ -6,7 +6,7 @@ import { safeCallbackUrl } from './callbackUrl'
 import { SubmitButton } from './SubmitButton'
 import { Wordmark } from '@/components/Marketing/Logo'
 
-export const metadata: Metadata = { title: 'Sign in · Throughline' }
+export const metadata: Metadata = { title: 'Sign in' }
 
 const ERRORS: Record<string, string> = {
   OAuthAccountNotLinked: 'That email is already linked to another sign-in method. Use the method you signed up with.',

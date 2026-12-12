@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Wordmark } from '@/components/Marketing/Logo'
 
-export const metadata: Metadata = { title: 'Check your email · Throughline' }
+export const metadata: Metadata = { title: 'Check your email' }
 
 type SearchParams = Promise<{ email?: string | string[] }>
 
