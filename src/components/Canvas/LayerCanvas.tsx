@@ -97,11 +97,14 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
   })
 
   // ---- editing ----
+  const clearHover = interactions.handleEntityHoverLeave
   // Double-click/tap a card's title or description to edit it in place
   const editText = useCallback((entityId: string, field: CardTextField) => {
     if (connectionMode.isActive) return
+    // The overlay hides the card from Konva's pointer tracking; drop its hover
+    clearHover()
     startTextEdit(entityId, field)
-  }, [connectionMode.isActive, startTextEdit])
+  }, [connectionMode.isActive, startTextEdit, clearHover])
 
   // The details button is the one way a card opens the inspector
   const openDetails = useCallback((entityId: string) => {
@@ -174,6 +177,7 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
         onMouseDown={interactions.handleStageMouseDown}
         onMouseUp={interactions.handleStageMouseUp}
         onMouseMove={interactions.handleStageMouseMove}
+        onMouseLeave={interactions.handleEntityHoverLeave}
         onContextMenu={interactions.handleStageContextMenu}
         style={{ cursor: isPanMode ? 'grab' : currentTool.cursor }}
       >
