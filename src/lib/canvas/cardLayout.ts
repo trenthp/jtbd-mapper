@@ -1,55 +1,73 @@
 // Pure layout for an entity card on the canvas. No React, no Konva — easy to
-// test. A card shows its title and description by default and grows only when
-// the user has added optional fields (see `EntityTypeDef.fields`) or tags.
-import { typeDef } from '@/lib/entityTypes'
+// test. A card shows its title and description and nothing else (type fields
+// and tags are edited in the inspector). Nothing is truncated: the card grows
+// to fit its text, but never below CARD_MIN_HEIGHT.
+//
+// Line counts come from a pluggable `LineCounter`. The default is a
+// character-width estimate (used in tests and on the server); the canvas
+// installs one that measures with Konva itself (see
+// components/Canvas/textMeasure.ts) so that geometry always matches what is
+// drawn.
 
 export const CARD_WIDTH = 200
 /** Height of a card with nothing but a short title and description. */
 export const CARD_MIN_HEIGHT = 120
 
 export const CARD_PADDING = 10
-const INNER_WIDTH = CARD_WIDTH - CARD_PADDING * 2
+export const CARD_INNER_WIDTH = CARD_WIDTH - CARD_PADDING * 2
 
-export const TITLE_FONT = { size: 13, lineHeight: 1.3, maxLines: 3 }
-export const BODY_FONT = { size: 10, lineHeight: 1.4, maxLines: 4 }
-export const FIELD_FONT = { size: 10, lineHeight: 1.4 }
-export const TAG_FONT = { size: 9, lineHeight: 1.3 }
+/** Font family for card text — shared by Konva, the measurer and the inline editor. */
+export const CARD_FONT_FAMILY = 'Arial'
+
+export interface CardFont {
+  size: number
+  lineHeight: number
+  bold: boolean
+}
+
+export const TITLE_FONT: CardFont = { size: 13, lineHeight: 1.3, bold: true }
+export const BODY_FONT: CardFont = { size: 10, lineHeight: 1.4, bold: false }
+
+/** The "details" button in the card's top-right corner. */
+export const DETAILS_BUTTON = { size: 22, inset: 5 }
+
+/** The title wraps short of the details button so the button never covers it. */
+export const TITLE_WIDTH = CARD_INNER_WIDTH - (DETAILS_BUTTON.size + DETAILS_BUTTON.inset - CARD_PADDING) - 4
 
 const GAP_TITLE_BODY = 4
-const GAP_BODY_FIELDS = 8
-const GAP_FIELD = 2
-const GAP_TAGS = 8
 
 /** The subset of an entity the card layout reads. */
 export interface CardEntity {
   title?: string | null
   description?: string | null
-  type?: string
-  data?: unknown
-  tags?: unknown
 }
 
-export interface CardField {
-  key: string
-  label: string
-  value: string
-  /** Lines the field occupies on the card (after truncation). */
-  lines: number
+export interface CardTextBox {
+  x: number
   y: number
+  width: number
+  lines: number
+  height: number
 }
 
 export interface CardLayout {
   width: number
   height: number
-  title: { y: number; lines: number; height: number }
-  description: { y: number; lines: number; height: number } | null
-  fields: CardField[]
-  tags: { y: number; text: string } | null
+  title: CardTextBox
+  description: CardTextBox | null
 }
 
+export interface CardLayoutOptions {
+  /** Reserve a description box even when the description is empty (inline editing). */
+  forceDescription?: boolean
+}
+
+/** Number of wrapped lines `text` occupies in a box `width` wide. */
+export type LineCounter = (text: string, font: CardFont, width: number) => number
+
 /** Estimated average glyph width as a fraction of the font size (Arial). */
-function charsPerLine(fontSize: number, bold = false): number {
-  return Math.max(1, Math.floor(INNER_WIDTH / (fontSize * (bold ? 0.56 : 0.52))))
+function charsPerLine(font: CardFont, width: number): number {
+  return Math.max(1, Math.floor(width / (font.size * (font.bold ? 0.6 : 0.55))))
 }
 
 /** Greedy word-wrap estimate of how many lines `text` needs at `perLine` chars. */
@@ -73,79 +91,67 @@ export function estimateLines(text: string, perLine: number): number {
   return Math.max(1, lines)
 }
 
-/** Stringify a `data` value for a one-line card field. */
-export function formatFieldValue(v: unknown): string {
-  if (Array.isArray(v)) return v.filter(x => typeof x === 'string' && x.trim()).join(', ')
-  if (typeof v === 'string') return v.trim()
-  if (typeof v === 'number' || typeof v === 'boolean') return String(v)
-  return ''
+const estimateLineCount: LineCounter = (text, font, width) => estimateLines(text, charsPerLine(font, width))
+
+let lineCounter: LineCounter = estimateLineCount
+const lineCache = new Map<string, number>()
+const LINE_CACHE_LIMIT = 5000
+
+/**
+ * Replace how lines are counted (pass `null` to restore the estimate). The
+ * canvas installs a Konva-backed counter so card heights match the rendered
+ * text exactly.
+ */
+export function setLineCounter(counter: LineCounter | null): void {
+  lineCounter = counter ?? estimateLineCount
+  lineCache.clear()
 }
 
-function tagsText(tags: unknown): string {
-  let list: string[] = []
-  try {
-    if (typeof tags === 'string') list = JSON.parse(tags) || []
-    else if (Array.isArray(tags)) list = tags
-  } catch { list = [] }
-  list = list.filter((t): t is string => typeof t === 'string' && t.trim() !== '')
-  if (list.length === 0) return ''
-  return `#${list.slice(0, 3).join(' #')}${list.length > 3 ? '…' : ''}`
+/** Lines `text` wraps to — cached, since layout runs on every drag frame. */
+export function countLines(text: string, font: CardFont, width: number): number {
+  const key = `${font.size}|${font.bold ? 1 : 0}|${width}|${text}`
+  let n = lineCache.get(key)
+  if (n === undefined) {
+    n = Math.max(1, lineCounter(text, font, width))
+    if (lineCache.size >= LINE_CACHE_LIMIT) lineCache.clear()
+    lineCache.set(key, n)
+  }
+  return n
 }
 
-/** Fields of the entity's type that the user has filled in, in display order. */
-export function filledFields(entity: CardEntity): Array<{ key: string; label: string; kind: string; value: string }> {
-  const data = entity.data && typeof entity.data === 'object' && !Array.isArray(entity.data)
-    ? entity.data as Record<string, unknown>
-    : {}
-  const def = typeDef(entity.type ?? '')
-  return def.fields
-    .map(f => ({ key: f.key, label: f.label, kind: f.kind, value: formatFieldValue(data[f.key]) }))
-    .filter(f => f.value !== '')
+export function lineHeightPx(font: CardFont): number {
+  return font.size * font.lineHeight
 }
 
-export function cardLayout(entity: CardEntity): CardLayout {
-  const titleLineH = TITLE_FONT.size * TITLE_FONT.lineHeight
-  const bodyLineH = BODY_FONT.size * BODY_FONT.lineHeight
-  const fieldLineH = FIELD_FONT.size * FIELD_FONT.lineHeight
-
+/**
+ * Layout of a card. Measures exactly the strings the card renders (`title`,
+ * and `description` when it has any non-whitespace content).
+ */
+export function cardLayout(entity: CardEntity, options: CardLayoutOptions = {}): CardLayout {
   let y = CARD_PADDING
 
-  const titleLines = Math.min(TITLE_FONT.maxLines, estimateLines(entity.title?.trim() || ' ', charsPerLine(TITLE_FONT.size, true)))
-  const title = { y, lines: titleLines, height: titleLines * titleLineH }
+  const titleLines = countLines(entity.title || ' ', TITLE_FONT, TITLE_WIDTH)
+  const title: CardTextBox = {
+    x: CARD_PADDING, y, width: TITLE_WIDTH, lines: titleLines, height: titleLines * lineHeightPx(TITLE_FONT),
+  }
   y += title.height
 
-  let description: CardLayout['description'] = null
-  const desc = entity.description?.trim() ?? ''
-  if (desc) {
+  let description: CardTextBox | null = null
+  const desc = entity.description ?? ''
+  if (desc.trim() !== '' || options.forceDescription) {
     y += GAP_TITLE_BODY
-    const lines = Math.min(BODY_FONT.maxLines, estimateLines(desc, charsPerLine(BODY_FONT.size)))
-    description = { y, lines, height: lines * bodyLineH }
+    const lines = countLines(desc || ' ', BODY_FONT, CARD_INNER_WIDTH)
+    description = { x: CARD_PADDING, y, width: CARD_INNER_WIDTH, lines, height: lines * lineHeightPx(BODY_FONT) }
     y += description.height
   }
 
-  const fields: CardField[] = []
-  const filled = filledFields(entity)
-  if (filled.length > 0) {
-    y += GAP_BODY_FIELDS
-    filled.forEach((f, i) => {
-      if (i > 0) y += GAP_FIELD
-      const maxLines = f.kind === 'textarea' ? 3 : f.kind === 'list' ? 2 : 1
-      const lines = Math.min(maxLines, estimateLines(`${f.label}: ${f.value}`, charsPerLine(FIELD_FONT.size)))
-      fields.push({ key: f.key, label: f.label, value: f.value, lines, y })
-      y += lines * fieldLineH
-    })
-  }
-
-  let tags: CardLayout['tags'] = null
-  const text = tagsText(entity.tags)
-  if (text) {
-    y += GAP_TAGS
-    tags = { y, text }
-    y += TAG_FONT.size * TAG_FONT.lineHeight
-  }
-
   y += CARD_PADDING
-  return { width: CARD_WIDTH, height: Math.max(CARD_MIN_HEIGHT, Math.ceil(y)), title, description, fields, tags }
+  return { width: CARD_WIDTH, height: Math.max(CARD_MIN_HEIGHT, Math.ceil(y)), title, description }
+}
+
+/** Which text box a point (in card-local coordinates) falls in, for double-click editing. */
+export function cardFieldAt(layout: CardLayout, localY: number): 'title' | 'description' {
+  return localY <= layout.title.y + layout.title.height + GAP_TITLE_BODY / 2 ? 'title' : 'description'
 }
 
 /** Card height for geometry (anchors, snapping, selection). */

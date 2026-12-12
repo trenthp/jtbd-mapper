@@ -36,8 +36,8 @@ describe('entityCenter / getConnectionPointPosition', () => {
     expect(getConnectionPointPosition(e, 'weird')).toEqual(entityCenter(e))
   })
 
-  it('anchors follow the card height when the user has added fields', () => {
-    const tall = { ...at('t', 100, 200), type: 'user_job', data: { jobStatement: 'x', priority: 'high', frequency: 'daily', userSegment: 's', successCriteria: ['a', 'b'] } }
+  it('anchors follow the card height when its text is long', () => {
+    const tall = { ...at('t', 100, 200), title: 'A title', description: 'A long description. '.repeat(20) }
     const h = entityHeight(tall)
     expect(h).toBeGreaterThan(ENTITY_HEIGHT)
     expect(getConnectionPointPosition(tall, 'bottom')).toEqual({ x: 200, y: 200 + h })

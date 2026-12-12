@@ -3,13 +3,14 @@
 import { Group } from 'react-konva'
 import { EntityNode } from './EntityNode'
 import { ConnectionPath } from './ConnectionPath'
-import { ADJACENT_LAYER_OPACITY, getEntityVisual, LayerContext } from './layerVisuals'
+import { getEntityVisual, layerOpacity } from './layerVisuals'
 import { EntityWithRelations, LayerConnectionWithEntities } from '@/lib/types'
 import { ReconciliationStatus } from '@prisma/client'
 
-interface AdjacentLayerProps {
-  context: Exclude<LayerContext, 'current'>
-  currentLayer: number
+interface OtherLayerProps {
+  layer: number
+  /** Layers away from the current one; sets how faded this layer is. */
+  distance: number
   entities: EntityWithRelations[]
   connections: LayerConnectionWithEntities[]
   reconciliationStates: Map<string, ReconciliationStatus>
@@ -17,37 +18,37 @@ interface AdjacentLayerProps {
 
 const noop = () => {}
 
-/** Non-interactive, dimmed rendering of the layer above or below the current one. */
-export function AdjacentLayer({ context, currentLayer, entities, connections, reconciliationStates }: AdjacentLayerProps) {
-  if (entities.length === 0) return null
+/**
+ * Non-interactive rendering of a layer other than the current one. The fade
+ * is applied once, on the group, so cards and connections share it.
+ */
+export function OtherLayer({ layer, distance, entities, connections, reconciliationStates }: OtherLayerProps) {
+  if (entities.length === 0 && connections.length === 0) return null
   return (
-    <Group opacity={ADJACENT_LAYER_OPACITY}>
+    <Group opacity={layerOpacity(distance)} listening={false} name={`layer-${layer}`}>
       {connections.map(connection => (
         <ConnectionPath
-          key={`${context}-${connection.id}`}
+          key={connection.id}
           connection={connection}
           isSelected={false}
           isDraggedConnection={false}
           onClick={noop}
-          currentLayer={currentLayer}
         />
       ))}
       {entities.map(entity => (
         <EntityNode
-          key={`${context}-${entity.id}`}
+          key={entity.id}
           entity={entity}
           visual={getEntityVisual({
             reconciliation: reconciliationStates.get(entity.id),
             isSelected: false,
             isConnectionSource: false,
-            context,
+            context: 'other',
           })}
           isSelected={false}
           isDragging={false}
-          isEditing={false}
           isInteractable={false}
           onClick={noop}
-          onDoubleClick={noop}
           onDragStart={() => false}
           onDragEnd={noop}
         />
