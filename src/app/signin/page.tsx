@@ -4,7 +4,7 @@ import { auth, authProviders } from '@/auth'
 import { signInWithEmail, signInWithGoogle } from './actions'
 import { safeCallbackUrl } from './callbackUrl'
 import { SubmitButton } from './SubmitButton'
-import { Wordmark } from './Wordmark'
+import { Wordmark } from '@/components/Marketing/Logo'
 
 export const metadata: Metadata = { title: 'Sign in · Throughline' }
 
@@ -38,16 +38,16 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
   const noProviders = !authProviders.google && !authProviders.email
 
   return (
-    <main className="h-dvh overflow-y-auto bg-zinc-50">
+    <main className="site-root h-dvh overflow-y-auto bg-paper text-ink">
       <div className="flex min-h-full items-center justify-center px-4 py-12">
         <div className="w-full max-w-sm">
           <div className="mb-8 text-center">
             <Wordmark />
-            <h1 className="mt-6 text-lg font-medium text-zinc-900">Sign in</h1>
-            <p className="mt-1 text-sm text-zinc-500">to continue to your projects</p>
+            <h1 className="mt-6 font-display text-2xl font-medium text-ink">Sign in</h1>
+            <p className="mt-1 text-sm text-ink-faint">to continue to your projects</p>
           </div>
 
-          <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
+          <div className="rounded-xl border border-rule bg-white p-6 shadow-sm">
             {error && (
               <p role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
                 {error}
@@ -55,7 +55,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
             )}
 
             {noProviders && (
-              <p className="text-sm text-zinc-600">
+              <p className="text-sm text-ink-soft">
                 No sign-in method is configured. Set <code className="font-mono text-xs">AUTH_GOOGLE_ID</code>/
                 <code className="font-mono text-xs">AUTH_GOOGLE_SECRET</code> or{' '}
                 <code className="font-mono text-xs">AUTH_RESEND_KEY</code> (see .env.example).
@@ -67,7 +67,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
                 <input type="hidden" name="callbackUrl" value={callbackUrl} />
                 <SubmitButton
                   pendingLabel="Redirecting…"
-                  className="flex w-full items-center justify-center gap-3 rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-3 rounded-lg border border-rule bg-white px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-paper focus:outline-none focus-visible:ring-2 focus-visible:ring-l1 focus-visible:ring-offset-2 disabled:opacity-60"
                 >
                   <GoogleIcon />
                   Continue with Google
@@ -76,17 +76,17 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
             )}
 
             {authProviders.google && authProviders.email && (
-              <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-wide text-zinc-400">
-                <span className="h-px flex-1 bg-zinc-200" />
+              <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-wide text-ink-faint">
+                <span className="h-px flex-1 bg-rule" />
                 or
-                <span className="h-px flex-1 bg-zinc-200" />
+                <span className="h-px flex-1 bg-rule" />
               </div>
             )}
 
             {authProviders.email && (
               <form action={signInWithEmail} className="space-y-3">
                 <input type="hidden" name="callbackUrl" value={callbackUrl} />
-                <label htmlFor="email" className="block text-sm font-medium text-zinc-700">
+                <label htmlFor="email" className="block text-sm font-medium text-ink-soft">
                   Email
                 </label>
                 <input
@@ -97,11 +97,11 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
                   autoComplete="email"
                   inputMode="email"
                   placeholder="you@example.com"
-                  className="block w-full rounded-lg border border-zinc-300 px-3 py-2.5 text-base text-zinc-900 placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 sm:text-sm"
+                  className="block w-full rounded-lg border border-rule px-3 py-2.5 text-base text-ink placeholder:text-ink-faint focus:border-l1 focus:outline-none focus:ring-2 focus:ring-l1/30 sm:text-sm"
                 />
                 <SubmitButton
                   pendingLabel="Sending…"
-                  className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:opacity-60"
+                  className="w-full rounded-lg bg-ink px-4 py-2.5 text-sm font-medium text-paper transition-colors hover:bg-ink/85 focus:outline-none focus-visible:ring-2 focus-visible:ring-l1 focus-visible:ring-offset-2 disabled:opacity-60"
                 >
                   Email me a sign-in link
                 </SubmitButton>
@@ -109,10 +109,10 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
             )}
           </div>
 
-          <p className="mt-6 text-center text-xs text-zinc-500">
+          <p className="mt-6 text-center text-xs text-ink-faint">
             By continuing you agree to the{' '}
-            <a href="/terms" className="underline underline-offset-2 hover:text-zinc-700">Terms</a> and{' '}
-            <a href="/privacy" className="underline underline-offset-2 hover:text-zinc-700">Privacy Policy</a>.
+            <a href="/terms" className="underline underline-offset-2 hover:text-ink">Terms</a> and{' '}
+            <a href="/privacy" className="underline underline-offset-2 hover:text-ink">Privacy Policy</a>.
           </p>
         </div>
       </div>

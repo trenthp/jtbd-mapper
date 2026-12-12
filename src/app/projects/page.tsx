@@ -5,6 +5,8 @@ import { LAYERS } from '@/lib/entityTypes'
 import { ProjectsGrid } from '@/components/Projects/ProjectsGrid'
 import { Wordmark } from '@/components/Marketing/Logo'
 import { TONE } from '@/components/Marketing/brand'
+import { UserMenu } from '@/components/Auth'
+import { auth } from '@/auth'
 
 export const metadata: Metadata = {
   title: 'Projects',
@@ -16,19 +18,23 @@ export const viewport: Viewport = {
   userScalable: true,
 }
 
-export default function ProjectsPage() {
+export default async function ProjectsPage() {
+  const session = await auth()
   return (
     <div className="page-scroll site-root min-h-dvh bg-paper text-ink">
       <header className="border-b border-rule bg-paper/90">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-          <Wordmark />
-          <Link
-            href="/projects/new"
-            className="inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-medium whitespace-nowrap text-paper transition-colors hover:bg-ink/85"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            New Project
-          </Link>
+          <Wordmark href="/projects" />
+          <div className="flex items-center gap-3">
+            <Link
+              href="/projects/new"
+              className="inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-medium whitespace-nowrap text-paper transition-colors hover:bg-ink/85"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              New Project
+            </Link>
+            <UserMenu user={session?.user ?? null} />
+          </div>
         </div>
       </header>
 

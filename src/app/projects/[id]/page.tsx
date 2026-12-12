@@ -98,7 +98,6 @@ export default function ProjectPage() {
         fromEntityId,
         toEntityId,
         connectionType: 'SUPPORTS',
-        createdBy: 'user', // TODO: replace with the signed-in user once auth exists
       })
     } catch (error) {
       console.error('Error creating connection:', error)
