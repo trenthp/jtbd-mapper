@@ -18,7 +18,7 @@ See README.md for the product overview and layout.
 - Chrome outside the canvas reaches zoom/pan through `canvasStore.viewActions`, registered by `LayerCanvas`.
 
 ## Known state
-- No auth; `createdBy` is a hardcoded `'user'`.
+- Auth: Auth.js v5 (`src/auth.ts`; edge-safe half in `src/auth.config.ts` for `src/middleware.ts`), JWT sessions, Prisma adapter, Google + Resend magic link (each enabled only if its env is set). Every API route calls `currentUserId()` from `lib/api/session.ts` (401 if signed out) and passes `userId` into `lib/api/*`, which scope all queries to `project.ownerId`; another user's resource is a 404. `createdBy` / `userId` are always the session user, never from the request body.
 - Undo/redo: every canvas mutation goes through `src/lib/commands.ts` (which calls `src/lib/client/api.ts`) and pushes a Command onto `historyStore`. New mutations should follow that pattern rather than calling `fetch` directly.
 - Change tracking: pure graph/diff logic in `src/lib/impact.ts` (shared with the client), Prisma glue in `src/lib/api/reconciliation.ts`, hooked into PUT and DELETE on `/api/entities/[id]`. A `ReconciliationStatus` row exists only while an entity is flagged. `ConflictResolution` and `ProjectSnapshot` are still schema-only.
 - Canvas logic is split into `src/components/Canvas/hooks/*` and pure helpers in `src/lib/canvas/geometry.ts`; keep `LayerCanvas.tsx` as composition + JSX.
