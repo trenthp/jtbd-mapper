@@ -138,7 +138,7 @@ export default function ProjectPage() {
     try {
       const response = await fetch(`/api/projects/${projectId}`, { method: 'DELETE' })
       if (!response.ok) throw new Error('Failed to delete project')
-      router.push('/')
+      router.push('/projects')
     } catch (error) {
       console.error('Error deleting project:', error)
       alert('Failed to delete project. Please try again.')

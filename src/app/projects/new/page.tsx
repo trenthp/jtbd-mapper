@@ -44,11 +44,11 @@ export default function NewProjectPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="page-scroll min-h-screen bg-gray-50">
       <div className="max-w-2xl mx-auto pt-16 pb-24 px-4 sm:px-6 lg:px-8">
         <div className="mb-8">
           <Link
-            href="/"
+            href="/projects"
             className="inline-flex items-center text-sm font-medium text-gray-500 hover:text-gray-700 mb-4"
           >
             <ArrowLeft className="h-4 w-4 mr-2" />
@@ -57,7 +57,7 @@ export default function NewProjectPage() {
           
           <h1 className="text-3xl font-bold text-gray-900">Create New Project</h1>
           <p className="mt-2 text-gray-600">
-            Set up a new Layer Map project
+            Set up a new Throughline project
           </p>
         </div>
 
@@ -100,7 +100,7 @@ export default function NewProjectPage() {
             {/* Form Actions */}
             <div className="flex items-center justify-between pt-6 border-t border-gray-200">
               <Link
-                href="/"
+                href="/projects"
                 className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
               >
                 Cancel
