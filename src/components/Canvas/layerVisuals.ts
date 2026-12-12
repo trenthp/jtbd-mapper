@@ -59,14 +59,16 @@ export function getEntityVisual({
       return {
         borderColor: '#ff6b6b',
         borderStyle: 'dashed',
-        opacity: isCurrent && !isSelected ? 0.7 : 1,
+        opacity: 1,
         highlight: isCurrent,
       }
     case ReconciliationState.DOWNSTREAM_IMPACT:
       return {
-        borderColor: '#ffd93d',
+        // Stronger amber than the old #ffd93d, which vanished on yellow cards.
+        // Flagged cards stay opaque: translucency now means "another layer".
+        borderColor: '#f59e0b',
         borderStyle: 'dotted',
-        opacity: isCurrent ? (isSelected ? 0.8 : 0.5) : 1,
+        opacity: 1,
         highlight: false,
       }
     default:

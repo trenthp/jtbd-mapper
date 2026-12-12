@@ -56,7 +56,7 @@ export function LayerNav() {
   const pick = (id: number) => { setCurrentLayer(id); setExpanded(false) }
 
   return (
-    <div ref={ref} className="absolute left-3 top-3 z-20 flex flex-col items-start gap-2 max-w-[calc(100%-1.5rem)]">
+    <div ref={ref} className="absolute left-3 top-3 z-20 flex flex-col items-start gap-2 max-w-[calc(100%-1.5rem)] pointer-events-none [&>*]:pointer-events-auto">
       <div className="bg-white/95 backdrop-blur border border-gray-200 rounded-xl shadow-lg overflow-hidden w-64 max-w-full">
         {/* Current layer + expand toggle */}
         <div className="flex items-center gap-1 p-1">

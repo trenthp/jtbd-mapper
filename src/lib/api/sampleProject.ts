@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { ConnectionType } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 
-interface SampleCard {
+export interface SampleCard {
   key: string
   type: string
   layer: number
@@ -15,7 +15,7 @@ interface SampleCard {
   col: number
 }
 
-const CARDS: SampleCard[] = [
+export const CARDS: SampleCard[] = [
   { key: 'job', type: 'user_job', layer: 1, col: 0,
     title: 'Plan a week of dinners in minutes',
     description: 'Busy parents want a plan they can trust without browsing dozens of recipes.' },
@@ -44,6 +44,15 @@ const CARDS: SampleCard[] = [
     title: '“Save this week” button',
     description: 'Sticky primary button at the bottom of the plan screen.' },
 ]
+
+/**
+ * Each layer sits a card-height lower and slightly right of the one above, so
+ * the faded layers behind the current one read as a staircase rather than a
+ * pile of overlapping text.
+ */
+export function samplePosition(c: Pick<SampleCard, 'col' | 'layer'>) {
+  return { positionX: 80 + c.col * 340 + (c.layer - 1) * 30, positionY: 80 + (c.layer - 1) * 170 }
+}
 
 /** [from, to]: the deeper card supports the one on the layer above it. */
 const LINKS: Array<[string, string]> = [
@@ -78,8 +87,7 @@ export async function createSampleProject(userId: string): Promise<void> {
         title: c.title,
         description: c.description,
         data: {},
-        positionX: 80 + c.col * 320 + (c.layer - 1) * 40,
-        positionY: 80 + (c.layer - 1) * 40,
+        ...samplePosition(c),
       })),
     })
     await tx.layerConnection.createMany({

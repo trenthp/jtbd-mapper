@@ -63,9 +63,11 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
   const pendingTitleEdit = useCanvasStore(s => s.pendingTitleEdit)
   useEffect(() => {
     if (!pendingTitleEdit || !entities.has(pendingTitleEdit)) return
+    const entityId = pendingTitleEdit
+    // Clearing the request re-runs this effect, so the timer must not be
+    // cancelled by cleanup; start() ignores an entity that has since gone.
     useCanvasStore.getState().requestTitleEdit(null)
-    const id = setTimeout(() => startTextEdit(pendingTitleEdit, 'title'), 0)
-    return () => clearTimeout(id)
+    setTimeout(() => startTextEdit(entityId, 'title'), 0)
   }, [pendingTitleEdit, entities, startTextEdit])
 
   // Expose zoom controls to chrome outside the canvas (header, tool strip)

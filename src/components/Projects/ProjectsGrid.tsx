@@ -106,7 +106,7 @@ export function ProjectsGrid() {
                 <span className="w-1 h-1 bg-gray-300 rounded-full"></span>
                 <span>Visual Mapping</span>
                 <span className="w-1 h-1 bg-gray-300 rounded-full"></span>
-                <span>Real-time Collab</span>
+                <span>Change tracking</span>
               </div>
             </div>
           </div>
