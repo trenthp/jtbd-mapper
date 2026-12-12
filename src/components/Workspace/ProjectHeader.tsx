@@ -1,5 +1,6 @@
 'use client'
 
+import { UserMenu } from '@/components/Auth'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Project } from '@prisma/client'
@@ -143,6 +144,8 @@ export function ProjectHeader({ project, onProjectChange, onDeleteRequest, onExp
             </div>
           )}
         </div>
+
+        <UserMenu className="ml-1" />
       </div>
     </header>
   )

@@ -85,7 +85,9 @@ export default function ProjectPage() {
         positionX: position.x,
         positionY: position.y,
       })
-      useCanvasStore.getState().setSelectionState({ selectedEntities: new Set([created.id]), selectedConnections: new Set() })
+      const canvas = useCanvasStore.getState()
+      canvas.setSelectionState({ selectedEntities: new Set([created.id]), selectedConnections: new Set() })
+      canvas.requestTitleEdit(created.id)
     } catch (error) {
       console.error('Error creating entity:', error)
     }

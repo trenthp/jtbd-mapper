@@ -281,6 +281,8 @@ export interface CanvasStore {
   currentLayer: number
   /** Render every other layer behind the current one, faded by distance */
   showOtherLayers: boolean
+  /** Entity whose title the canvas should start editing (e.g. just created). */
+  pendingTitleEdit: string | null
   /** Imperative view controls, registered by the mounted canvas */
   viewActions: { zoomIn?: () => void; zoomOut?: () => void; zoomToFit?: () => void; panTo?: (x: number, y: number) => void }
 
@@ -296,6 +298,7 @@ export interface CanvasStore {
   setIsPanMode: (isPanMode: boolean) => void
   setCurrentLayer: (layer: number) => void
   setShowOtherLayers: (show: boolean) => void
+  requestTitleEdit: (entityId: string | null) => void
   setViewActions: (actions: CanvasStore['viewActions']) => void
 
   // Selection helpers

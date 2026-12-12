@@ -50,6 +50,7 @@ export const useCanvasStore = create<CanvasStore>((set) => ({
   currentLayer: 1,
 
   showOtherLayers: true,
+  pendingTitleEdit: null,
 
   viewActions: {},
 
@@ -106,6 +107,8 @@ export const useCanvasStore = create<CanvasStore>((set) => ({
   setCurrentLayer: (layer: number) => {
     set(() => ({ currentLayer: layer }))
   },
+
+  requestTitleEdit: (pendingTitleEdit: string | null) => set({ pendingTitleEdit }),
 
   setShowOtherLayers: (showOtherLayers: boolean) => {
     set(() => ({ showOtherLayers }))

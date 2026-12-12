@@ -58,6 +58,16 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
   const editingEntity = textEditing.edit ? entities.get(textEditing.edit.entityId) : undefined
   const isEditing = editingEntity !== undefined
 
+  // A just-created card opens straight into title editing. Deferred out of
+  // the effect because start() renders synchronously (flushSync).
+  const pendingTitleEdit = useCanvasStore(s => s.pendingTitleEdit)
+  useEffect(() => {
+    if (!pendingTitleEdit || !entities.has(pendingTitleEdit)) return
+    useCanvasStore.getState().requestTitleEdit(null)
+    const id = setTimeout(() => startTextEdit(pendingTitleEdit, 'title'), 0)
+    return () => clearTimeout(id)
+  }, [pendingTitleEdit, entities, startTextEdit])
+
   // Expose zoom controls to chrome outside the canvas (header, tool strip)
   useEffect(() => {
     setViewActions({

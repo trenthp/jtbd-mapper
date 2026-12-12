@@ -1,6 +1,8 @@
-# Layer Map
+# Throughline
 
-An interactive canvas for mapping Jobs-to-be-Done across four design layers, with typed connections between layers so you can trace a job all the way down to the interface that serves it.
+*Trace every idea from need to interface.*
+
+Throughline is a whiteboard of stickies organised into four stacked layers of context, with typed connections between layers so you can trace a user need or business objective all the way down to the interface that serves it. The public site (`/`) explains the idea; signed-in users build their own maps under `/projects`.
 
 ## Layers
 
@@ -27,7 +29,7 @@ Editing an entity's content (title, description, data, tags, status) records a `
 ## Getting started
 
 ```bash
-cp .env.example .env         # then set DATABASE_URL to your Postgres connection string
+cp .env.example .env         # set DATABASE_URL, AUTH_SECRET, and Google and/or Resend keys
 npm install                 # postinstall runs prisma generate
 npx prisma migrate dev      # applies prisma/migrations to that database
 npm run dev                 # http://localhost:3000
@@ -36,7 +38,7 @@ npm test                    # vitest: pure geometry and impact-analysis helpers
 
 ## Workspace layout
 
-- **Top bar** — back, project name (click to rename), undo/redo, zoom, Review badge, and a `⋯` menu (rename, export JSON, delete project).
+- **Top bar** — back, project name (click to rename), undo/redo, zoom, Review badge, a `⋯` menu (rename, export JSON, delete project), and the account menu (sign out).
 - **Layer nav** (floating, top-left of the canvas) — shows the current layer; the layers icon expands it into a vertical list of all four with entity/flag counts, plus an eye toggle for the ghosted other layers. The outline toggle sits directly beneath it.
 - **Tool strip** (floating, bottom-centre) — Select (V), Pan (H), Connect (C), Add (creates the layer's default type; the chevron picks another), snap-to-grid, zoom to fit.
 - **Outline** (left) — searchable list of the current layer's entities grouped by type; searching spans all layers.
@@ -48,7 +50,10 @@ On screens narrower than 1024px the outline becomes a drawer, the inspector a bo
 ## Project layout
 
 ```
-src/app/                 routes and API handlers (app/api/{projects,entities,connections})
+src/app/(marketing)/     public landing, privacy, terms
+src/app/signin/          Auth.js sign-in pages (src/auth.ts, src/middleware.ts)
+src/app/                 app routes and API handlers (app/api/{projects,entities,connections})
+src/components/Marketing/ landing-page visuals, logo, brand tokens
 src/components/Workspace/ header, layer nav, tool strip, outline, inspector, responsive layout
 src/components/Canvas/   Konva canvas: LayerCanvas + hooks, EntityNode, ConnectionPath, minimap, grid
 src/components/Projects/ project grid, canvas host, review queue
