@@ -1,5 +1,27 @@
 @import "tailwindcss";
 
+/* Brand tokens. The four layer accents are tuned versions of the blue / green /
+   purple / orange tones the canvas uses for layers 1-4 (see LayerDef.tone). */
+@theme inline {
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+@theme {
+  --color-paper: #f7f4ee;
+  --color-paper-deep: #efeadf;
+  --color-ink: #16161d;
+  --color-ink-soft: #4b4b57;
+  --color-ink-faint: #7a7a86;
+  --color-rule: #ddd6c7;
+  --color-l1: #2f6bd8;
+  --color-l2: #17936a;
+  --color-l3: #7a4fd6;
+  --color-l4: #e2702a;
+  --color-flag: #d9961a;
+}
+
 html, body {
   font-family: Arial, Helvetica, sans-serif;
   overflow: hidden;
@@ -9,6 +31,15 @@ html, body {
   overscroll-behavior: none;
 }
 
+/* The workspace is a fixed, non-scrolling surface (above). Ordinary pages —
+   marketing, legal, project list — opt back into normal document scrolling. */
+html:has(.page-scroll),
+html:has(.page-scroll) body {
+  overflow: visible;
+  height: auto;
+  overscroll-behavior: auto;
+}
+
 /* Konva's container must not let the browser pan/zoom the page on touch */
 .konvajs-content {
   touch-action: none;
@@ -16,4 +47,80 @@ html, body {
 
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* ---------- Marketing site ---------- */
+
+.site-root {
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-variation-settings: "SOFT" 50;
+}
+
+/* Whiteboard dot grid, faded out towards the edges */
+.dot-grid {
+  background-image: radial-gradient(circle at 1px 1px, rgb(22 22 29 / 0.13) 1px, transparent 0);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 75% 70% at 60% 45%, #000 35%, transparent 100%);
+}
+
+.dot-grid-static {
+  background-image: radial-gradient(circle at 1px 1px, rgb(22 22 29 / 0.1) 1px, transparent 0);
+  background-size: 16px 16px;
+}
+
+/* Hero layer stack: a change at the top ripples down the thread, plane by
+   plane, and flags the screen at the bottom. One 7s cycle. */
+.tl-stack .tl-plane-fill {
+  animation: tl-plane 7s ease-in-out infinite both;
+}
+.tl-stack .tl-pulse {
+  stroke-dasharray: 14 100;
+  stroke-dashoffset: 14;
+  animation: tl-pulse 7s linear infinite both;
+}
+.tl-stack .tl-flag {
+  opacity: 0;
+  animation: tl-flag 7s ease-out infinite both;
+}
+.tl-stack .tl-source {
+  animation: tl-source 7s ease-out infinite both;
+}
+
+@keyframes tl-plane {
+  0%, 22%, 100% { fill-opacity: var(--tl-base, 0.1); }
+  8% { fill-opacity: var(--tl-peak, 0.24); }
+}
+@keyframes tl-pulse {
+  0% { stroke-dashoffset: 14; }
+  14%, 100% { stroke-dashoffset: -100; }
+}
+@keyframes tl-flag {
+  0%, 52% { opacity: 0; }
+  58%, 88% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes tl-source {
+  0% { stroke-width: 1; stroke-opacity: 0.5; }
+  4% { stroke-width: 3; stroke-opacity: 1; }
+  20%, 100% { stroke-width: 1; stroke-opacity: 0.5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tl-stack .tl-plane-fill,
+  .tl-stack .tl-pulse,
+  .tl-stack .tl-source,
+  .tl-stack .tl-flag {
+    animation: none;
+  }
+  .tl-stack .tl-flag {
+    opacity: 1;
+  }
+  .tl-stack .tl-pulse {
+    display: none;
+  }
 }
