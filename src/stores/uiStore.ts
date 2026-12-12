@@ -9,12 +9,13 @@ interface UIState {
   /** Left outline panel (desktop column / mobile drawer) */
   outlineOpen: boolean
   /**
-   * Right inspector. On desktop it is shown whenever there is a selection or
-   * `inspectorPinned` is set (e.g. from the Review badge). On mobile it is a
-   * sheet that opens explicitly.
+   * Right inspector (desktop column / mobile bottom sheet). Shown only when
+   * opened explicitly — a card's details button, the Review badge, the
+   * outline, double-clicking a connection — never by selection alone. While
+   * open it follows the selection; closing it leaves the selection alone.
    */
   inspectorOpen: boolean
-  /** Keep the inspector visible with no selection (shows the review queue) */
+  /** Opened for the review queue (from the Review badge) rather than for an item */
   inspectorPinned: boolean
 
   setOutlineOpen: (open: boolean) => void

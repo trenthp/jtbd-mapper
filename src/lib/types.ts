@@ -279,8 +279,8 @@ export interface CanvasStore {
   currentTool: CanvasTool
   isPanMode: boolean
   currentLayer: number
-  /** Render the layers above/below the current one, dimmed */
-  showAdjacentLayers: boolean
+  /** Render every other layer behind the current one, faded by distance */
+  showOtherLayers: boolean
   /** Imperative view controls, registered by the mounted canvas */
   viewActions: { zoomIn?: () => void; zoomOut?: () => void; zoomToFit?: () => void; panTo?: (x: number, y: number) => void }
 
@@ -295,7 +295,7 @@ export interface CanvasStore {
   setCurrentTool: (tool: CanvasTool) => void
   setIsPanMode: (isPanMode: boolean) => void
   setCurrentLayer: (layer: number) => void
-  setShowAdjacentLayers: (show: boolean) => void
+  setShowOtherLayers: (show: boolean) => void
   setViewActions: (actions: CanvasStore['viewActions']) => void
 
   // Selection helpers

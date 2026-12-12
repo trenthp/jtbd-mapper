@@ -4,8 +4,8 @@ import { EntityWithRelations, SnapGuide } from '@/lib/types'
 import { CARD_WIDTH, CARD_MIN_HEIGHT, entityHeight, type CardEntity } from './cardLayout'
 
 export const ENTITY_WIDTH = CARD_WIDTH
-/** Height of a card with no optional content; real cards grow with content
- *  (see `entityHeight` in cardLayout.ts). */
+/** Height of a card with short text; real cards grow to fit their title and
+ *  description (see `entityHeight` in cardLayout.ts). */
 export const ENTITY_HEIGHT = CARD_MIN_HEIGHT
 export { entityHeight }
 
