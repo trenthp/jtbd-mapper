@@ -1,136 +1,59 @@
 import { prisma } from '@/lib/prisma'
 import { Project } from '@prisma/client'
+import { isRecordNotFound } from '@/lib/api/errors'
 
-export async function createProject(data: {
-  name: string
-  description?: string
-}): Promise<Project> {
-  const project = await prisma.project.create({
-    data
+export async function createProject(
+  userId: string,
+  data: { name: string; description?: string | null }
+): Promise<Project> {
+  return prisma.project.create({
+    data: { name: data.name, description: data.description, ownerId: userId },
   })
-
-  return project
 }
 
+/** Rename / re-describe a project. Returns null if the user doesn't own it. */
 export async function updateProject(
   projectId: string,
-  data: Partial<Project>
-): Promise<Project> {
-  const project = await prisma.project.update({
-    where: { id: projectId },
-    data
-  })
-
-  return project
-}
-
-export async function deleteProject(projectId: string): Promise<void> {
-  await prisma.project.delete({
-    where: { id: projectId }
-  })
-}
-
-export async function getProject(projectId: string): Promise<Project | null> {
-  const project = await prisma.project.findUnique({
-    where: { id: projectId }
-  })
-
-  return project
-}
-
-export async function getAllProjects(): Promise<Project[]> {
-  const projects = await prisma.project.findMany({
-    orderBy: { createdAt: 'desc' }
-  })
-
-  return projects
-}
-
-export async function getProjectWithEntities(projectId: string) {
-  const project = await prisma.project.findUnique({
-    where: { id: projectId },
-    include: {
-      entities: {
-        include: {
-          fromConnections: true,
-          toConnections: true,
-          reconciliationStatus: true
-        },
-        orderBy: [
-          { layer: 'asc' },
-          { createdAt: 'asc' }
-        ]
+  userId: string,
+  data: { name?: string; description?: string | null }
+): Promise<Project | null> {
+  try {
+    return await prisma.project.update({
+      where: { id: projectId, ownerId: userId },
+      data: {
+        ...(data.name !== undefined && { name: data.name }),
+        ...(data.description !== undefined && { description: data.description }),
       },
-      connections: {
-        include: {
-          fromEntity: true,
-          toEntity: true
-        },
-        orderBy: { createdAt: 'asc' }
-      }
-    }
-  })
-
-  return project
+    })
+  } catch (error) {
+    if (isRecordNotFound(error)) return null
+    throw error
+  }
 }
 
-export async function getProjectStats(projectId: string) {
-  const [
-    totalEntities,
-    entitiesByLayer,
-    totalConnections,
-    unreconciledEntities,
-    openConflicts
-  ] = await Promise.all([
-    // Total entities count
-    prisma.entity.count({
-      where: { projectId }
-    }),
-    
-    // Entities grouped by layer
-    prisma.entity.groupBy({
-      by: ['layer'],
-      where: { projectId },
-      _count: { id: true }
-    }),
-    
-    // Total connections count
-    prisma.layerConnection.count({
-      where: { projectId }
-    }),
-    
-    // Unreconciled entities
-    prisma.reconciliationStatus.count({
-      where: {
-        entity: { projectId },
-        state: {
-          not: 'SYNCED'
-        }
-      }
-    }),
-    
-    // Open conflicts
-    prisma.conflictResolution.count({
-      where: {
-        projectId,
-        status: {
-          in: ['OPEN', 'IN_PROGRESS']
-        }
-      }
-    })
-  ])
+/** Returns false if the user doesn't own the project. */
+export async function deleteProject(projectId: string, userId: string): Promise<boolean> {
+  const { count } = await prisma.project.deleteMany({
+    where: { id: projectId, ownerId: userId },
+  })
+  return count > 0
+}
 
-  const layerCounts = entitiesByLayer.reduce((acc, curr) => {
-    acc[curr.layer] = curr._count.id
-    return acc
-  }, {} as Record<number, number>)
+export async function getProject(projectId: string, userId: string): Promise<Project | null> {
+  return prisma.project.findFirst({
+    where: { id: projectId, ownerId: userId },
+  })
+}
 
-  return {
-    totalEntities,
-    entitiesByLayer: layerCounts,
-    totalConnections,
-    unreconciledEntities,
-    openConflicts,
-    lastUpdated: new Date()
-  }
+/** True if the project exists and belongs to the user. */
+export async function ownsProject(projectId: string, userId: string): Promise<boolean> {
+  const count = await prisma.project.count({ where: { id: projectId, ownerId: userId } })
+  return count > 0
+}
+
+export async function getAllProjects(userId: string): Promise<Project[]> {
+  return prisma.project.findMany({
+    where: { ownerId: userId },
+    orderBy: { createdAt: 'desc' },
+  })
 }

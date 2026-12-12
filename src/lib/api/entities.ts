@@ -1,167 +1,105 @@
 import { prisma } from '@/lib/prisma'
 import { EntityStatus, Prisma } from '@prisma/client'
 import { EntityWithRelations } from '@/lib/types'
+import { ownsProject } from '@/lib/api/projects'
+import { isRecordNotFound } from '@/lib/api/errors'
 
-export async function createEntity(data: {
-  id?: string
-  projectId: string
-  type: string
-  layer: number
-  title: string
-  description?: string
-  data: Prisma.InputJsonValue
-  positionX: number
-  positionY: number
-  tags?: string[]
-  status?: EntityStatus
-}): Promise<EntityWithRelations> {
+const entityInclude = {
+  project: true,
+  fromConnections: true,
+  toConnections: true,
+  reconciliationStatus: true,
+} as const
+
+/** Restricts an entity query to projects owned by `userId`. */
+const ownedBy = (userId: string) => ({ project: { ownerId: userId } })
+
+/** Returns null if the user doesn't own `data.projectId`. */
+export async function createEntity(
+  userId: string,
+  data: {
+    id?: string
+    projectId: string
+    type: string
+    layer: number
+    title: string
+    description?: string
+    data: Prisma.InputJsonValue
+    positionX: number
+    positionY: number
+    tags?: string[]
+    status?: EntityStatus
+  }
+): Promise<EntityWithRelations | null> {
+  if (!(await ownsProject(data.projectId, userId))) return null
+
   const entity = await prisma.entity.create({
     data: {
       ...data,
       tags: data.tags || [],
-      status: data.status || 'ACTIVE'
+      status: data.status || 'ACTIVE',
     },
-    include: {
-      project: true,
-      fromConnections: true,
-      toConnections: true,
-      reconciliationStatus: true
-    }
+    include: entityInclude,
   })
 
   return entity as EntityWithRelations
 }
 
+/**
+ * Update an entity's fields. An entity can't be moved to another project.
+ * Returns null if the entity doesn't exist or isn't the user's.
+ */
 export async function updateEntity(
   entityId: string,
+  userId: string,
   data: Prisma.EntityUncheckedUpdateInput
-): Promise<EntityWithRelations> {
-  const entity = await prisma.entity.update({
-    where: { id: entityId },
-    data,
-    include: {
-      project: true,
-      fromConnections: true,
-      toConnections: true,
-      reconciliationStatus: true
-    }
-  })
-
-  return entity as EntityWithRelations
+): Promise<EntityWithRelations | null> {
+  const { projectId: _projectId, id: _id, ...updates } = data
+  try {
+    const entity = await prisma.entity.update({
+      where: { id: entityId, ...ownedBy(userId) },
+      data: updates,
+      include: entityInclude,
+    })
+    return entity as EntityWithRelations
+  } catch (error) {
+    if (isRecordNotFound(error)) return null
+    throw error
+  }
 }
 
-export async function deleteEntity(entityId: string): Promise<void> {
-  await prisma.entity.delete({
-    where: { id: entityId }
+/** Returns false if the entity doesn't exist or isn't the user's. */
+export async function deleteEntity(entityId: string, userId: string): Promise<boolean> {
+  const { count } = await prisma.entity.deleteMany({
+    where: { id: entityId, ...ownedBy(userId) },
   })
+  return count > 0
 }
 
-export async function getEntity(entityId: string): Promise<EntityWithRelations | null> {
-  const entity = await prisma.entity.findUnique({
-    where: { id: entityId },
-    include: {
-      project: true,
-      fromConnections: true,
-      toConnections: true,
-      reconciliationStatus: true
-    }
+export async function getEntity(entityId: string, userId: string): Promise<EntityWithRelations | null> {
+  const entity = await prisma.entity.findFirst({
+    where: { id: entityId, ...ownedBy(userId) },
+    include: entityInclude,
   })
 
   return entity as EntityWithRelations | null
 }
 
-export async function getEntitiesByProject(projectId: string): Promise<EntityWithRelations[]> {
+/** All entities in a project, or null if the user doesn't own it. */
+export async function getEntitiesByProject(
+  projectId: string,
+  userId: string
+): Promise<EntityWithRelations[] | null> {
+  if (!(await ownsProject(projectId, userId))) return null
+
   const entities = await prisma.entity.findMany({
     where: { projectId },
-    include: {
-      project: true,
-      fromConnections: true,
-      toConnections: true,
-      reconciliationStatus: true
-    },
+    include: entityInclude,
     orderBy: [
       { layer: 'asc' },
-      { createdAt: 'asc' }
-    ]
+      { createdAt: 'asc' },
+    ],
   })
 
   return entities as EntityWithRelations[]
-}
-
-export async function getEntitiesByLayer(
-  projectId: string,
-  layer: number
-): Promise<EntityWithRelations[]> {
-  const entities = await prisma.entity.findMany({
-    where: {
-      projectId,
-      layer
-    },
-    include: {
-      project: true,
-      fromConnections: true,
-      toConnections: true,
-      reconciliationStatus: true
-    },
-    orderBy: { createdAt: 'asc' }
-  })
-
-  return entities as EntityWithRelations[]
-}
-
-export async function updateEntityPosition(
-  entityId: string,
-  position: { x: number, y: number }
-): Promise<EntityWithRelations> {
-  const entity = await prisma.entity.update({
-    where: { id: entityId },
-    data: {
-      positionX: position.x,
-      positionY: position.y
-    },
-    include: {
-      project: true,
-      fromConnections: true,
-      toConnections: true,
-      reconciliationStatus: true
-    }
-  })
-
-  return entity as EntityWithRelations
-}
-
-export async function duplicateEntity(
-  entityId: string,
-  newPosition: { x: number, y: number }
-): Promise<EntityWithRelations> {
-  const originalEntity = await prisma.entity.findUnique({
-    where: { id: entityId }
-  })
-
-  if (!originalEntity) {
-    throw new Error('Entity not found')
-  }
-
-  const duplicatedEntity = await prisma.entity.create({
-    data: {
-      projectId: originalEntity.projectId,
-      type: originalEntity.type,
-      layer: originalEntity.layer,
-      title: `${originalEntity.title} (Copy)`,
-      description: originalEntity.description,
-      data: originalEntity.data ?? Prisma.JsonNull,
-      positionX: newPosition.x,
-      positionY: newPosition.y,
-      tags: originalEntity.tags ?? [],
-      status: originalEntity.status
-    },
-    include: {
-      project: true,
-      fromConnections: true,
-      toConnections: true,
-      reconciliationStatus: true
-    }
-  })
-
-  return duplicatedEntity as EntityWithRelations
 }

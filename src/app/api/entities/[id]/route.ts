@@ -1,21 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getEntity, updateEntity, deleteEntity } from '@/lib/api/entities'
 import { recordEntityChange, planDeletionImpact, flagDeletionImpact } from '@/lib/api/reconciliation'
+import { currentUserId, unauthorized, notFound } from '@/lib/api/session'
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = await params
-    const entity = await getEntity(id)
+    const userId = await currentUserId()
+    if (!userId) return unauthorized()
 
-    if (!entity) {
-      return NextResponse.json(
-        { error: 'Entity not found' },
-        { status: 404 }
-      )
-    }
+    const { id } = await params
+    const entity = await getEntity(id, userId)
+    if (!entity) return notFound('Entity')
 
     return NextResponse.json({ entity })
   } catch (error) {
@@ -32,6 +30,9 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const userId = await currentUserId()
+    if (!userId) return unauthorized()
+
     const { id } = await params
     const body = await request.json()
 
@@ -48,15 +49,14 @@ export async function PUT(
       ...updateData
     } = body
 
-    const before = await getEntity(id)
-    if (!before) {
-      return NextResponse.json({ error: 'Entity not found' }, { status: 404 })
-    }
+    const before = await getEntity(id, userId)
+    if (!before) return notFound('Entity')
 
-    const updated = await updateEntity(id, updateData)
-    const { affected } = await recordEntityChange(before, updated, 'user')
+    const updated = await updateEntity(id, userId, updateData)
+    if (!updated) return notFound('Entity')
+    const { affected } = await recordEntityChange(before, updated, userId)
     // Re-read so the returned entity reflects its (possibly cleared) status
-    const entity = await getEntity(id)
+    const entity = await getEntity(id, userId)
 
     return NextResponse.json({ entity, affected })
   } catch (error) {
@@ -73,14 +73,15 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const userId = await currentUserId()
+    if (!userId) return unauthorized()
+
     const { id } = await params
-    const entity = await getEntity(id)
-    if (!entity) {
-      return NextResponse.json({ error: 'Entity not found' }, { status: 404 })
-    }
+    const entity = await getEntity(id, userId)
+    if (!entity) return notFound('Entity')
 
     const plan = await planDeletionImpact(entity)
-    await deleteEntity(id)
+    if (!(await deleteEntity(id, userId))) return notFound('Entity')
     const affected = await flagDeletionImpact(plan)
 
     return NextResponse.json({ success: true, affected })

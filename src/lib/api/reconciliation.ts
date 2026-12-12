@@ -6,9 +6,14 @@
 // entity flags its direct neighbours and its downstream set. A
 // ReconciliationStatus row exists only while an entity is flagged; no row
 // means SYNCED.
+//
+// recordEntityChange / planDeletionImpact / flagDeletionImpact take entities
+// the caller has already loaded through an owner-scoped query; the graph walk
+// stays inside that entity's project.
 import { prisma } from '@/lib/prisma'
 import { Entity, Prisma, ReconciliationStatus } from '@prisma/client'
 import { diffTrackedFields, downstreamOf, deletionImpact } from '@/lib/impact'
+import { ownsProject } from '@/lib/api/projects'
 
 export type ReconciliationStatusWithEntities = ReconciliationStatus & {
   entity: Entity
@@ -33,7 +38,7 @@ async function entitiesInOrder(ids: string[]): Promise<Entity[]> {
 }
 
 /** Entities reachable from `entityId` through connections to higher layers. */
-export async function findDownstreamEntities(entityId: string): Promise<Entity[]> {
+async function findDownstreamEntities(entityId: string): Promise<Entity[]> {
   const root = await prisma.entity.findUnique({ where: { id: entityId } })
   if (!root) return []
   return entitiesInOrder(downstreamOf(root.id, await projectEdges(root.projectId)))
@@ -128,14 +133,37 @@ export async function flagDeletionImpact(plan: { entityIds: string[]; reason: st
   return flag(existing.map(e => e.id), plan.reason, null)
 }
 
-/** Remove an entity's flag. Returns true if there was one. */
-export async function clearStatus(entityId: string): Promise<boolean> {
+/**
+ * Remove an entity's flag. Returns true if there was one. Internal: callers
+ * must already have checked the entity belongs to the user.
+ */
+async function clearStatus(entityId: string): Promise<boolean> {
   const result = await prisma.reconciliationStatus.deleteMany({ where: { entityId } })
   return result.count > 0
 }
 
-/** All flagged entities in a project, most recently triggered first. */
-export async function getProjectStatuses(projectId: string): Promise<ReconciliationStatusWithEntities[]> {
+/**
+ * Mark an entity as reviewed (removes its flag). Returns null if the entity
+ * doesn't exist or isn't the user's, else whether there was a flag to clear.
+ */
+export async function markReviewed(entityId: string, userId: string): Promise<boolean | null> {
+  const entity = await prisma.entity.findFirst({
+    where: { id: entityId, project: { ownerId: userId } },
+    select: { id: true },
+  })
+  if (!entity) return null
+  return clearStatus(entity.id)
+}
+
+/**
+ * All flagged entities in a project, most recently triggered first, or null
+ * if the user doesn't own the project.
+ */
+export async function getProjectStatuses(
+  projectId: string,
+  userId: string
+): Promise<ReconciliationStatusWithEntities[] | null> {
+  if (!(await ownsProject(projectId, userId))) return null
   return prisma.reconciliationStatus.findMany({
     where: { entity: { projectId } },
     include: statusInclude,
