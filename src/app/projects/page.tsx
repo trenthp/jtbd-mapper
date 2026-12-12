@@ -1,0 +1,61 @@
+import type { Metadata, Viewport } from 'next'
+import Link from 'next/link'
+import { Plus } from 'lucide-react'
+import { LAYERS } from '@/lib/entityTypes'
+import { ProjectsGrid } from '@/components/Projects/ProjectsGrid'
+import { Wordmark } from '@/components/Marketing/Logo'
+import { TONE } from '@/components/Marketing/brand'
+
+export const metadata: Metadata = {
+  title: 'Projects',
+  robots: { index: false },
+}
+
+export const viewport: Viewport = {
+  maximumScale: 5,
+  userScalable: true,
+}
+
+export default function ProjectsPage() {
+  return (
+    <div className="page-scroll site-root min-h-dvh bg-paper text-ink">
+      <header className="border-b border-rule bg-paper/90">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <Wordmark />
+          <Link
+            href="/projects/new"
+            className="inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-medium whitespace-nowrap text-paper transition-colors hover:bg-ink/85"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            New Project
+          </Link>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mb-8">
+          <h1 className="mb-4 font-display text-3xl font-medium">Your projects</h1>
+          <ProjectsGrid />
+        </div>
+
+        <section className="rounded-xl border border-rule bg-white/60 p-6">
+          <h2 className="mb-4 text-sm font-medium text-ink-soft">The four layers</h2>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+            {LAYERS.map(layer => (
+              <div key={layer.id} className="flex gap-3">
+                <span className={`mt-1 h-full w-1 shrink-0 rounded-full ${TONE[layer.tone].bg}`} aria-hidden="true" />
+                <div>
+                  <h3 className="font-medium text-ink">
+                    <span className={`mr-1.5 font-mono text-xs ${TONE[layer.tone].text}`}>{String(layer.id).padStart(2, '0')}</span>
+                    {layer.name}
+                  </h3>
+                  <p className="mt-1 text-sm text-ink-soft">{layer.blurb}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </main>
+    </div>
+  )
+}
