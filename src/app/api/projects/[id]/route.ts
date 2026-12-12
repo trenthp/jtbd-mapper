@@ -1,20 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getProject, updateProject, deleteProject } from '@/lib/api/projects'
+import { currentUserId, unauthorized, notFound } from '@/lib/api/session'
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+type Params = { params: Promise<{ id: string }> }
+
+export async function GET(_request: NextRequest, { params }: Params) {
   try {
-    const { id } = await params
-    const project = await getProject(id)
+    const userId = await currentUserId()
+    if (!userId) return unauthorized()
 
-    if (!project) {
-      return NextResponse.json(
-        { error: 'Project not found' },
-        { status: 404 }
-      )
-    }
+    const { id } = await params
+    const project = await getProject(id, userId)
+    if (!project) return notFound('Project')
 
     return NextResponse.json({ project })
   } catch (error) {
@@ -26,15 +23,24 @@ export async function GET(
   }
 }
 
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function PUT(request: NextRequest, { params }: Params) {
   try {
+    const userId = await currentUserId()
+    if (!userId) return unauthorized()
+
     const { id } = await params
-    const body = await request.json()
-    
-    const project = await updateProject(id, body)
+    const { name, description } = await request.json()
+
+    if (name !== undefined && (typeof name !== 'string' || !name.trim())) {
+      return NextResponse.json({ error: 'Project name cannot be empty' }, { status: 400 })
+    }
+    if (description !== undefined && description !== null && typeof description !== 'string') {
+      return NextResponse.json({ error: 'Invalid description' }, { status: 400 })
+    }
+
+    // Only name and description are editable (never id or owner).
+    const project = await updateProject(id, userId, { name, description })
+    if (!project) return notFound('Project')
 
     return NextResponse.json({ project })
   } catch (error) {
@@ -46,13 +52,13 @@ export async function PUT(
   }
 }
 
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function DELETE(_request: NextRequest, { params }: Params) {
   try {
+    const userId = await currentUserId()
+    if (!userId) return unauthorized()
+
     const { id } = await params
-    await deleteProject(id)
+    if (!(await deleteProject(id, userId))) return notFound('Project')
 
     return NextResponse.json({ success: true })
   } catch (error) {

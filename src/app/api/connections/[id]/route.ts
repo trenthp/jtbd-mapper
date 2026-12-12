@@ -1,16 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getConnection, updateConnection, deleteConnection } from '@/lib/api/connections'
 import { ConnectionType, ConnectionStrength } from '@prisma/client'
+import { currentUserId, unauthorized, notFound } from '@/lib/api/session'
 
 type Params = { params: Promise<{ id: string }> }
 
 export async function GET(_request: NextRequest, { params }: Params) {
   try {
+    const userId = await currentUserId()
+    if (!userId) return unauthorized()
+
     const { id } = await params
-    const connection = await getConnection(id)
-    if (!connection) {
-      return NextResponse.json({ error: 'Connection not found' }, { status: 404 })
-    }
+    const connection = await getConnection(id, userId)
+    if (!connection) return notFound('Connection')
     return NextResponse.json({ connection })
   } catch (error) {
     console.error('Error fetching connection:', error)
@@ -20,6 +22,9 @@ export async function GET(_request: NextRequest, { params }: Params) {
 
 export async function PUT(request: NextRequest, { params }: Params) {
   try {
+    const userId = await currentUserId()
+    if (!userId) return unauthorized()
+
     const { id } = await params
     const body = await request.json()
     const { connectionType, strength, rationale } = body
@@ -32,11 +37,12 @@ export async function PUT(request: NextRequest, { params }: Params) {
     }
 
     // Only allow editing the descriptive fields; endpoints/layers are immutable.
-    const connection = await updateConnection(id, {
+    const connection = await updateConnection(id, userId, {
       ...(connectionType && { connectionType }),
       ...(strength && { strength }),
       ...(rationale !== undefined && { rationale }),
     })
+    if (!connection) return notFound('Connection')
     return NextResponse.json({ connection })
   } catch (error) {
     console.error('Error updating connection:', error)
@@ -46,8 +52,11 @@ export async function PUT(request: NextRequest, { params }: Params) {
 
 export async function DELETE(_request: NextRequest, { params }: Params) {
   try {
+    const userId = await currentUserId()
+    if (!userId) return unauthorized()
+
     const { id } = await params
-    await deleteConnection(id)
+    if (!(await deleteConnection(id, userId))) return notFound('Connection')
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error('Error deleting connection:', error)
