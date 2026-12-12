@@ -85,7 +85,9 @@ export default function ProjectPage() {
         positionX: position.x,
         positionY: position.y,
       })
-      useCanvasStore.getState().setSelectionState({ selectedEntities: new Set([created.id]), selectedConnections: new Set() })
+      const canvas = useCanvasStore.getState()
+      canvas.setSelectionState({ selectedEntities: new Set([created.id]), selectedConnections: new Set() })
+      canvas.requestTitleEdit(created.id)
     } catch (error) {
       console.error('Error creating entity:', error)
     }
@@ -98,7 +100,6 @@ export default function ProjectPage() {
         fromEntityId,
         toEntityId,
         connectionType: 'SUPPORTS',
-        createdBy: 'user', // TODO: replace with the signed-in user once auth exists
       })
     } catch (error) {
       console.error('Error creating connection:', error)
@@ -138,7 +139,7 @@ export default function ProjectPage() {
     try {
       const response = await fetch(`/api/projects/${projectId}`, { method: 'DELETE' })
       if (!response.ok) throw new Error('Failed to delete project')
-      router.push('/')
+      router.push('/projects')
     } catch (error) {
       console.error('Error deleting project:', error)
       alert('Failed to delete project. Please try again.')

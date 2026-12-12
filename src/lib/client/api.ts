@@ -41,7 +41,8 @@ export interface ConnectionCreateInput {
   connectionType: ConnectionType
   strength?: ConnectionStrength
   rationale?: string | null
-  createdBy: string
+  /** Ignored by the server: always the signed-in user. */
+  createdBy?: string
 }
 
 export const api = {

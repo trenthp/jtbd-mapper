@@ -1,6 +1,8 @@
-# Layer Map
+# Throughline
 
-An interactive canvas for mapping Jobs-to-be-Done across four design layers, with typed connections between layers so you can trace a job all the way down to the interface that serves it.
+*Trace every idea from need to interface.*
+
+Throughline is a whiteboard of stickies organised into four stacked layers of context, with typed connections between layers so you can trace a user need or business objective all the way down to the interface that serves it. The public site (`/`) explains the idea; signed-in users build their own maps under `/projects`.
 
 ## Layers
 
@@ -11,7 +13,7 @@ An interactive canvas for mapping Jobs-to-be-Done across four design layers, wit
 | 3 | Interactions | Interaction flows and information architecture |
 | 4 | Interface Design | Screens and components that deliver each interaction |
 
-Entities live on one layer. Connections (`SUPPORTS`, `DERIVES_FROM`, `CONFLICTS_WITH`, `INFORMS`) may link entities on the same or an adjacent layer. The canvas shows the current layer in full with the adjacent layers ghosted behind it.
+Entities live on one layer. Connections (`SUPPORTS`, `DERIVES_FROM`, `CONFLICTS_WITH`, `INFORMS`) may link entities on the same or an adjacent layer. The canvas shows the current layer in full with every other layer ghosted behind it, fading with distance (nearer layers draw over farther ones).
 
 ## Change tracking
 
@@ -27,7 +29,7 @@ Editing an entity's content (title, description, data, tags, status) records a `
 ## Getting started
 
 ```bash
-cp .env.example .env         # then set DATABASE_URL to your Postgres connection string
+cp .env.example .env         # set DATABASE_URL, AUTH_SECRET, and Google and/or Resend keys
 npm install                 # postinstall runs prisma generate
 npx prisma migrate dev      # applies prisma/migrations to that database
 npm run dev                 # http://localhost:3000
@@ -36,18 +38,22 @@ npm test                    # vitest: pure geometry and impact-analysis helpers
 
 ## Workspace layout
 
-- **Top bar** — back, project name (click to rename), undo/redo, zoom, Review badge, and a `⋯` menu (rename, export JSON, delete project).
-- **Layer nav** (floating, top-left of the canvas) — shows the current layer; the layers icon expands it into a vertical list of all four with entity/flag counts, plus an eye toggle for the ghosted adjacent layers. The outline toggle sits directly beneath it.
+- **Top bar** — back, project name (click to rename), undo/redo, zoom, Review badge, a `⋯` menu (rename, export JSON, delete project), and the account menu (sign out).
+- **Layer nav** (floating, top-left of the canvas) — shows the current layer; the layers icon expands it into a vertical list of all four with entity/flag counts, plus an eye toggle for the ghosted other layers. The outline toggle sits directly beneath it.
 - **Tool strip** (floating, bottom-centre) — Select (V), Pan (H), Connect (C), Add (creates the layer's default type; the chevron picks another), snap-to-grid, zoom to fit.
 - **Outline** (left) — searchable list of the current layer's entities grouped by type; searching spans all layers.
-- **Inspector** (right) — the selected entity (all fields, connections, review state, what depends on it), the selected connection (type, strength, rationale), or the review queue when nothing is selected.
+- **Inspector** (right) — the selected entity (all fields, connections, review state, what depends on it), the selected connection (type, strength, rationale), or the review queue when nothing is selected. It opens only on request — a card's `⋯` details button (shown on hover/selection, always on touch), the Review badge, the outline, or double-clicking a connection — and then follows the selection; closing it keeps the selection.
+- **Cards** show only a title and description and grow to fit them. Double-click (double-tap) the title or description to edit it in place — Enter saves a title, Ctrl/Cmd+Enter or clicking away saves a description, Esc cancels; double-click below the title to add a description. Type fields and tags are edited in the inspector.
 
-On screens narrower than 1024px the outline becomes a drawer, the inspector a bottom sheet, and the canvas supports one-finger pan, pinch zoom, and double-tap to edit.
+On screens narrower than 1024px the outline becomes a drawer, the inspector a bottom sheet, and the canvas supports one-finger pan, pinch zoom, and double-tap to edit a card's text.
 
 ## Project layout
 
 ```
-src/app/                 routes and API handlers (app/api/{projects,entities,connections})
+src/app/(marketing)/     public landing, privacy, terms
+src/app/signin/          Auth.js sign-in pages (src/auth.ts, src/middleware.ts)
+src/app/                 app routes and API handlers (app/api/{projects,entities,connections})
+src/components/Marketing/ landing-page visuals, logo, brand tokens
 src/components/Workspace/ header, layer nav, tool strip, outline, inspector, responsive layout
 src/components/Canvas/   Konva canvas: LayerCanvas + hooks, EntityNode, ConnectionPath, minimap, grid
 src/components/Projects/ project grid, canvas host, review queue

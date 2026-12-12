@@ -1,5 +1,6 @@
 'use client'
 
+import { UserMenu } from '@/components/Auth'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Project } from '@prisma/client'
@@ -69,7 +70,7 @@ export function ProjectHeader({ project, onProjectChange, onDeleteRequest, onExp
     <header className="bg-white border-b border-gray-200 flex items-center gap-2 px-2 lg:px-3 py-1.5 z-30">
       {/* Left cluster */}
       <div className="flex items-center gap-1 min-w-0 flex-1">
-        <button onClick={() => router.push('/')} className={iconBtn} title="Back to projects" aria-label="Back to projects">
+        <button onClick={() => router.push('/projects')} className={iconBtn} title="Back to projects" aria-label="Back to projects">
           <ArrowLeft className="h-5 w-5" />
         </button>
         {renaming ? (
@@ -143,6 +144,8 @@ export function ProjectHeader({ project, onProjectChange, onDeleteRequest, onExp
             </div>
           )}
         </div>
+
+        <UserMenu className="ml-1" />
       </div>
     </header>
   )

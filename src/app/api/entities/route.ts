@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createEntity, getEntitiesByProject } from '@/lib/api/entities'
 import { createEntityWithDefaults } from '@/stores/entityStore'
+import { currentUserId, unauthorized, notFound } from '@/lib/api/session'
 
 export async function GET(request: NextRequest) {
   try {
+    const userId = await currentUserId()
+    if (!userId) return unauthorized()
+
     const { searchParams } = new URL(request.url)
     const projectId = searchParams.get('projectId')
     const layer = searchParams.get('layer')
@@ -15,7 +19,8 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    const entities = await getEntitiesByProject(projectId)
+    const entities = await getEntitiesByProject(projectId, userId)
+    if (!entities) return notFound('Project')
 
     // Filter by layer if specified
     const filteredEntities = layer
@@ -34,6 +39,9 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const userId = await currentUserId()
+    if (!userId) return unauthorized()
+
     const body = await request.json()
     const {
       id,
@@ -72,7 +80,7 @@ export async function POST(request: NextRequest) {
       projectId
     ).data
 
-    const entity = await createEntity({
+    const entity = await createEntity(userId, {
       ...(typeof id === 'string' && { id }),
       projectId,
       type,
@@ -85,6 +93,7 @@ export async function POST(request: NextRequest) {
       tags: tags || [],
       ...(status && { status })
     })
+    if (!entity) return notFound('Project')
 
     return NextResponse.json({ entity }, { status: 201 })
   } catch (error) {

@@ -22,13 +22,13 @@ const iconBtn = (active: boolean) =>
 /**
  * Floating layer navigation, top-left of the canvas. Collapsed: the current
  * layer plus an expand toggle, with the outline toggle beneath. Expanded: all
- * layers stacked vertically and the adjacent-layer visibility switch.
+ * layers stacked vertically and the other-layers visibility switch.
  */
 export function LayerNav() {
   const currentLayer = useCanvasStore(s => s.currentLayer)
   const setCurrentLayer = useCanvasStore(s => s.setCurrentLayer)
-  const showAdjacent = useCanvasStore(s => s.showAdjacentLayers)
-  const setShowAdjacent = useCanvasStore(s => s.setShowAdjacentLayers)
+  const showOthers = useCanvasStore(s => s.showOtherLayers)
+  const setShowOthers = useCanvasStore(s => s.setShowOtherLayers)
   const entities = useEntityStore(s => s.entities)
   const flagged = useEntityStore(s => s.reconciliationStates)
   const outlineOpen = useUIStore(s => s.outlineOpen)
@@ -56,7 +56,7 @@ export function LayerNav() {
   const pick = (id: number) => { setCurrentLayer(id); setExpanded(false) }
 
   return (
-    <div ref={ref} className="absolute left-3 top-3 z-20 flex flex-col items-start gap-2 max-w-[calc(100%-1.5rem)]">
+    <div ref={ref} className="absolute left-3 top-3 z-20 flex flex-col items-start gap-2 max-w-[calc(100%-1.5rem)] pointer-events-none [&>*]:pointer-events-auto">
       <div className="bg-white/95 backdrop-blur border border-gray-200 rounded-xl shadow-lg overflow-hidden w-64 max-w-full">
         {/* Current layer + expand toggle */}
         <div className="flex items-center gap-1 p-1">
@@ -111,13 +111,14 @@ export function LayerNav() {
             <div className="my-1 border-t border-gray-100" />
 
             <button
-              onClick={() => setShowAdjacent(!showAdjacent)}
+              onClick={() => setShowOthers(!showOthers)}
               className="w-full inline-flex items-center gap-2 h-11 lg:h-10 px-2 rounded-lg text-sm text-gray-700 hover:bg-gray-100 text-left"
-              aria-pressed={showAdjacent}
+              aria-pressed={showOthers}
+              title="Show the other layers faded behind this one"
             >
-              {showAdjacent ? <Eye className="h-4 w-4 shrink-0" /> : <EyeOff className="h-4 w-4 shrink-0 text-gray-400" />}
-              <span className="flex-1">Adjacent layers</span>
-              <span className="text-xs text-gray-400">{showAdjacent ? 'Shown' : 'Hidden'}</span>
+              {showOthers ? <Eye className="h-4 w-4 shrink-0" /> : <EyeOff className="h-4 w-4 shrink-0 text-gray-400" />}
+              <span className="flex-1">Other layers</span>
+              <span className="text-xs text-gray-400">{showOthers ? 'Shown' : 'Hidden'}</span>
             </button>
           </div>
         )}

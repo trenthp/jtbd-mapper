@@ -2,7 +2,6 @@
 
 import { useEffect } from 'react'
 import { useUIStore } from '@/stores/uiStore'
-import { useCanvasStore } from '@/stores/canvasStore'
 import { useIsMobile } from '@/hooks/useMediaQuery'
 import { OutlinePanel } from './OutlinePanel'
 import { InspectorPanel } from './InspectorPanel'
@@ -23,28 +22,23 @@ export function WorkspaceLayout({ header, canvas, onNavigateToEntity }: Workspac
   const outlineOpen = useUIStore(s => s.outlineOpen)
   const setOutlineOpen = useUIStore(s => s.setOutlineOpen)
   const inspectorOpen = useUIStore(s => s.inspectorOpen)
-  const inspectorPinned = useUIStore(s => s.inspectorPinned)
   const openInspector = useUIStore(s => s.openInspector)
   const closeInspector = useUIStore(s => s.closeInspector)
-  const selection = useCanvasStore(s => s.selectionState)
-  const clearSelection = useCanvasStore(s => s.clearSelection)
-
-  const selectionCount = selection.selectedEntities.size + selection.selectedConnections.size
 
   // Start with the outline closed on small screens
   useEffect(() => { if (isMobile) setOutlineOpen(false) }, [isMobile, setOutlineOpen])
 
-  // Desktop: the inspector follows the selection; mobile: opened by double-tap
-  const showInspector = isMobile ? inspectorOpen : selectionCount > 0 || inspectorPinned
+  // The inspector opens only on request (details button, Review badge,
+  // outline); selecting on the canvas doesn't open it. While open it shows
+  // whatever is selected. Closing it keeps the selection.
+  const showInspector = inspectorOpen
+  const handleCloseInspector = closeInspector
 
-  const handleCloseInspector = () => {
-    closeInspector()
-    if (!isMobile) clearSelection()
-  }
-
+  // Outline and inspector links: jump to the entity and show its details
   const navigate = (id: string) => {
     onNavigateToEntity(id)
-    if (isMobile) { setOutlineOpen(false); openInspector() }
+    if (isMobile) setOutlineOpen(false)
+    openInspector()
   }
 
   return (

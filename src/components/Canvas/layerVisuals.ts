@@ -1,8 +1,19 @@
 import { ReconciliationState, ReconciliationStatus } from '@prisma/client'
 
-export type LayerContext = 'current' | 'below' | 'above'
+export type LayerContext = 'current' | 'other'
 
-export const ADJACENT_LAYER_OPACITY = 0.5
+/** Opacity by distance from the current layer: 0 → 1, ±1 → 0.45, ±2 → 0.3, ±3 → 0.2 (and beyond). */
+const LAYER_FALLOFF = [1, 0.45, 0.3, 0.2]
+
+/**
+ * How visible a layer `distance` layers away from the current one is. Applied
+ * once, to the whole layer (cards and their connections), so nearer layers
+ * read clearly and farther ones recede.
+ */
+export function layerOpacity(distance: number): number {
+  const d = Math.abs(Math.round(distance))
+  return LAYER_FALLOFF[Math.min(d, LAYER_FALLOFF.length - 1)]
+}
 
 const LAYER_TINTS: Record<number, string> = {
   1: 'rgba(59, 130, 246, 0.02)', // blue
@@ -18,6 +29,7 @@ export function getLayerBackgroundColor(layer: number): string {
 export interface EntityVisualStyle {
   borderColor: string
   borderStyle: 'solid' | 'dashed' | 'dotted'
+  /** Opacity of the card body. Layer fading is applied separately (see layerOpacity). */
   opacity: number
   highlight: boolean
 }
@@ -37,10 +49,9 @@ export function getEntityVisual({
   context,
 }: EntityVisualInput): EntityVisualStyle {
   const isCurrent = context === 'current'
-  const baseOpacity = isCurrent ? 1 : ADJACENT_LAYER_OPACITY
 
   if (isConnectionSource && isCurrent) {
-    return { borderColor: '#10b981', borderStyle: 'solid', opacity: baseOpacity, highlight: true }
+    return { borderColor: '#10b981', borderStyle: 'solid', opacity: 1, highlight: true }
   }
 
   switch (reconciliation?.state ?? ReconciliationState.SYNCED) {
@@ -48,21 +59,23 @@ export function getEntityVisual({
       return {
         borderColor: '#ff6b6b',
         borderStyle: 'dashed',
-        opacity: isCurrent ? (isSelected ? 1 : 0.7) : baseOpacity,
+        opacity: 1,
         highlight: isCurrent,
       }
     case ReconciliationState.DOWNSTREAM_IMPACT:
       return {
-        borderColor: '#ffd93d',
+        // Stronger amber than the old #ffd93d, which vanished on yellow cards.
+        // Flagged cards stay opaque: translucency now means "another layer".
+        borderColor: '#f59e0b',
         borderStyle: 'dotted',
-        opacity: isCurrent ? (isSelected ? 0.8 : 0.5) : baseOpacity,
+        opacity: 1,
         highlight: false,
       }
     default:
       return {
         borderColor: isSelected && isCurrent ? '#2563eb' : '#4ecdc4',
         borderStyle: 'solid',
-        opacity: baseOpacity,
+        opacity: 1,
         highlight: isCurrent && isSelected,
       }
   }

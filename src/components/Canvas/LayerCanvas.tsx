@@ -1,27 +1,26 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect } from 'react'
 import { Stage, Layer, Line, Rect } from 'react-konva'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useEntityStore } from '@/stores/entityStore'
 import { useHistoryStore } from '@/stores/historyStore'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useClipboard } from '@/hooks/useClipboard'
-import { deleteSelection, updateEntity as updateEntityCommand } from '@/lib/commands'
-import { worldToStage, entityCenter } from '@/lib/canvas/geometry'
-import { EntityWithRelations } from '@/lib/types'
-import { EntityNode } from './EntityNode'
+import { deleteSelection } from '@/lib/commands'
+import { EntityNode, CardTextField } from './EntityNode'
 import { ConnectionPath } from './ConnectionPath'
-import { InlineEntityEditor } from './InlineEntityEditor'
+import { CardTextEditor } from './CardTextEditor'
 import { CanvasGrid } from './CanvasGrid'
-import { AdjacentLayer } from './AdjacentLayer'
+import { OtherLayer } from './OtherLayer'
 import { getEntityVisual, getLayerBackgroundColor } from './layerVisuals'
 import { useLayerData } from './hooks/useLayerData'
 import { useStageViewport } from './hooks/useStageViewport'
 import { useEntityDrag } from './hooks/useEntityDrag'
 import { useStageInteractions } from './hooks/useStageInteractions'
+import { useCardTextEditing } from './hooks/useCardTextEditing'
 import { useUIStore } from '@/stores/uiStore'
-import { useIsMobile } from '@/hooks/useMediaQuery'
+import { useIsTouch } from '@/hooks/useMediaQuery'
 
 interface LayerCanvasProps {
   width: number
@@ -32,9 +31,6 @@ interface LayerCanvasProps {
 }
 
 export function LayerCanvas({ width, height, layer, onCreateConnection, onNavigateToEntity }: LayerCanvasProps) {
-  const [editingEntity, setEditingEntity] = useState<EntityWithRelations | null>(null)
-  const [editingPosition, setEditingPosition] = useState({ x: 0, y: 0 })
-
   const entities = useEntityStore(s => s.entities)
   const reconciliationStates = useEntityStore(s => s.reconciliationStates)
   const selectionState = useCanvasStore(s => s.selectionState)
@@ -45,10 +41,10 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
   const currentTool = useCanvasStore(s => s.currentTool)
   const isPanMode = useCanvasStore(s => s.isPanMode)
   const dragState = useCanvasStore(s => s.dragState)
-  const showAdjacentLayers = useCanvasStore(s => s.showAdjacentLayers)
+  const showOtherLayers = useCanvasStore(s => s.showOtherLayers)
   const setViewActions = useCanvasStore(s => s.setViewActions)
   const openInspector = useUIStore(s => s.openInspector)
-  const isMobile = useIsMobile()
+  const isTouch = useIsTouch()
   const setSelectionState = useCanvasStore(s => s.setSelectionState)
   const clearSelection = useCanvasStore(s => s.clearSelection)
   const { undo, redo } = useHistoryStore()
@@ -57,6 +53,22 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
   const { stageRef, stageScale, viewport, zoomIn, zoomOut, zoomToFit, handleStageDragEnd } =
     useStageViewport(width, height)
   const { copy, paste, duplicate } = useClipboard()
+  const textEditing = useCardTextEditing()
+  const startTextEdit = textEditing.start
+  const editingEntity = textEditing.edit ? entities.get(textEditing.edit.entityId) : undefined
+  const isEditing = editingEntity !== undefined
+
+  // A just-created card opens straight into title editing. Deferred out of
+  // the effect because start() renders synchronously (flushSync).
+  const pendingTitleEdit = useCanvasStore(s => s.pendingTitleEdit)
+  useEffect(() => {
+    if (!pendingTitleEdit || !entities.has(pendingTitleEdit)) return
+    const entityId = pendingTitleEdit
+    // Clearing the request re-runs this effect, so the timer must not be
+    // cancelled by cleanup; start() ignores an entity that has since gone.
+    useCanvasStore.getState().requestTitleEdit(null)
+    setTimeout(() => startTextEdit(entityId, 'title'), 0)
+  }, [pendingTitleEdit, entities, startTextEdit])
 
   // Expose zoom controls to chrome outside the canvas (header, tool strip)
   useEffect(() => {
@@ -85,7 +97,7 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
   const interactions = useStageInteractions({
     stageRef,
     currentEntities: layers.currentEntities,
-    isEditing: editingEntity !== null,
+    isEditing,
     onCreateConnection: createConnection,
   })
 
@@ -97,20 +109,20 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
   })
 
   // ---- editing ----
-  const openEditor = useCallback((entityId: string) => {
+  const clearHover = interactions.handleEntityHoverLeave
+  // Double-click/tap a card's title or description to edit it in place
+  const editText = useCallback((entityId: string, field: CardTextField) => {
     if (connectionMode.isActive) return
-    const entity = entities.get(entityId)
-    const stage = stageRef.current
-    if (!entity || !stage) return
-    if (isMobile) {
-      // A popover anchored under a thumb is unusable; use the inspector sheet
-      setSelectionState({ selectedEntities: new Set([entityId]), selectedConnections: new Set() })
-      openInspector()
-      return
-    }
-    setEditingEntity(entity)
-    setEditingPosition(worldToStage(stage, entityCenter(entity)))
-  }, [connectionMode.isActive, entities, stageRef, isMobile, setSelectionState, openInspector])
+    // The overlay hides the card from Konva's pointer tracking; drop its hover
+    clearHover()
+    startTextEdit(entityId, field)
+  }, [connectionMode.isActive, startTextEdit, clearHover])
+
+  // The details button is the one way a card opens the inspector
+  const openDetails = useCallback((entityId: string) => {
+    setSelectionState({ selectedEntities: new Set([entityId]), selectedConnections: new Set() })
+    openInspector()
+  }, [setSelectionState, openInspector])
 
   // Double-click/tap a connection: select it and open its details
   const openConnection = useCallback((connectionId: string) => {
@@ -118,24 +130,6 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
     setSelectionState({ selectedEntities: new Set(), selectedConnections: new Set([connectionId]) })
     openInspector()
   }, [connectionMode.isActive, setSelectionState, openInspector])
-
-  const handleEntitySave = useCallback(async (entityId: string, updates: Partial<EntityWithRelations>) => {
-    try {
-      await updateEntityCommand(entityId, updates)
-    } catch (error) {
-      console.error('Failed to update entity:', error)
-      alert('Failed to update entity. Please try again.')
-    }
-  }, [])
-
-  const handleEntityDelete = useCallback(async (entityId: string) => {
-    try {
-      await deleteSelection([entityId])
-    } catch (error) {
-      console.error('Failed to delete entity:', error)
-      alert('Failed to delete entity. Please try again.')
-    }
-  }, [])
 
   // ---- keyboard shortcuts ----
   const handleDelete = useCallback(async () => {
@@ -172,7 +166,7 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
     onZoomIn: zoomIn,
     onZoomOut: zoomOut,
     onZoomToFit: () => zoomToFit(Array.from(entities.values())),
-    isEnabled: !editingEntity,
+    isEnabled: !isEditing,
   })
 
   // ---- render ----
@@ -195,6 +189,7 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
         onMouseDown={interactions.handleStageMouseDown}
         onMouseUp={interactions.handleStageMouseUp}
         onMouseMove={interactions.handleStageMouseMove}
+        onMouseLeave={interactions.handleEntityHoverLeave}
         onContextMenu={interactions.handleStageContextMenu}
         style={{ cursor: isPanMode ? 'grab' : currentTool.cursor }}
       >
@@ -211,24 +206,17 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
             listening={false}
           />
 
-          {showAdjacentLayers && (
-            <>
-              <AdjacentLayer
-                context="above"
-                currentLayer={layer}
-                entities={layers.aboveEntities}
-                connections={layers.aboveConnections}
-                reconciliationStates={reconciliationStates}
-              />
-              <AdjacentLayer
-                context="below"
-                currentLayer={layer}
-                entities={layers.belowEntities}
-                connections={layers.belowConnections}
-                reconciliationStates={reconciliationStates}
-              />
-            </>
-          )}
+          {/* Every other layer, faded by distance; farther layers paint first */}
+          {showOtherLayers && layers.otherLayers.map(other => (
+            <OtherLayer
+              key={other.layer}
+              layer={other.layer}
+              distance={other.distance}
+              entities={other.entities}
+              connections={other.connections}
+              reconciliationStates={reconciliationStates}
+            />
+          ))}
 
           {/* Current layer: connections behind entities */}
           {layers.currentConnections.map(connection => (
@@ -247,7 +235,11 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
             />
           ))}
 
-          {layers.currentEntities.map(entity => (
+          {layers.currentEntities.map(entity => {
+            const isSelected = selectionState.selectedEntities.has(entity.id)
+            const isHovered = interactions.hoveredEntityId === entity.id
+            const editingField = editingEntity?.id === entity.id ? textEditing.edit!.field : null
+            return (
             <EntityNode
               key={entity.id}
               entity={entity}
@@ -257,24 +249,28 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
                 isConnectionSource: connectionMode.isActive && connectionMode.fromEntityId === entity.id,
                 context: 'current',
               })}
-              isSelected={selectionState.selectedEntities.has(entity.id)}
+              isSelected={isSelected}
               isDragging={dragState.isDragging && dragState.entityId === entity.id}
-              isEditing={editingEntity?.id === entity.id}
+              editingField={editingField}
+              draft={textEditing.draftFor(entity.id)}
               isInteractable
               isConnectionMode={connectionMode.isActive}
               isConnectionTarget={interactions.hoveredConnectionPoint?.entityId === entity.id}
-              isHovered={interactions.hoveredEntityId === entity.id}
+              isHovered={isHovered}
+              showDetailsButton={isTouch || isHovered || isSelected}
+              onOpenDetails={openDetails}
+              onEditText={editText}
               onConnectionPointHover={interactions.handleConnectionPointHover}
               onConnectionPointLeave={interactions.handleConnectionPointLeave}
               onMouseEnter={interactions.handleEntityHover}
               onMouseLeave={interactions.handleEntityHoverLeave}
               onClick={interactions.handleEntityClick}
-              onDoubleClick={openEditor}
               onDragStart={drag.handleDragStart}
               onDrag={drag.handleDrag}
               onDragEnd={drag.handleDragEnd}
             />
-          ))}
+            )
+          })}
 
           {interactions.connectionPreview && (
             <Line
@@ -319,14 +315,18 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
         </Layer>
       </Stage>
 
-      <InlineEntityEditor
-        entity={editingEntity}
-        position={editingPosition}
-        isOpen={editingEntity !== null}
-        onClose={() => setEditingEntity(null)}
-        onSave={handleEntitySave}
-        onDelete={handleEntityDelete}
-      />
+      {editingEntity && textEditing.edit && (
+        <CardTextEditor
+          key={`${editingEntity.id}:${textEditing.edit.field}`}
+          stageRef={stageRef}
+          entity={editingEntity}
+          field={textEditing.edit.field}
+          value={textEditing.edit.value}
+          onChange={textEditing.change}
+          onCommit={textEditing.commit}
+          onCancel={textEditing.cancel}
+        />
+      )}
     </div>
   )
 }

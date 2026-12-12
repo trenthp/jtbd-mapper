@@ -5,6 +5,7 @@ import Konva from 'konva'
 import { LayerConnectionWithEntities } from '@/lib/types'
 import { useEntityStore } from '@/stores/entityStore'
 import { getConnectionPointPosition } from '@/lib/canvas/geometry'
+import { layerOpacity } from './layerVisuals'
 
 interface ConnectionPathProps {
   connection: LayerConnectionWithEntities
@@ -17,7 +18,7 @@ interface ConnectionPathProps {
 }
 
 export function ConnectionPath({ connection, isSelected, isDraggedConnection, onClick, onDoubleClick, currentLayer }: ConnectionPathProps) {
-  const { entities } = useEntityStore()
+  const entities = useEntityStore(s => s.entities)
   
   // Get current entity positions from the store instead of cached connection entities
   const fromEntity = entities.get(connection.fromEntityId) || connection.fromEntity
@@ -56,45 +57,13 @@ export function ConnectionPath({ connection, isSelected, isDraggedConnection, on
     return isSelected ? 3 : 2
   }
 
-  // Calculate opacity based on entity layer context
+  // Opacity: a connection fades like the farther of the layers it touches.
+  // Without a current layer (other layers' groups) the group applies the fade.
   const getConnectionOpacity = (): number => {
-    // If dragged, always use reduced opacity
     if (isDraggedConnection) return 0.4
-    
-    // If selected, full opacity
-    if (isSelected) return 1.0
-    
-    // If no current layer context, use default opacity (for background layers)
-    if (currentLayer === undefined) return 1.0
-    
-    // For current layer context, calculate based on entity layers
-    const fromLayerContext = fromEntity.layer === currentLayer ? 'current' : 
-                           fromEntity.layer === currentLayer - 1 ? 'below' :
-                           fromEntity.layer === currentLayer + 1 ? 'above' : 'other'
-    
-    const toLayerContext = toEntity.layer === currentLayer ? 'current' : 
-                         toEntity.layer === currentLayer - 1 ? 'below' :
-                         toEntity.layer === currentLayer + 1 ? 'above' : 'other'
-    
-    // Same layer connections
-    if (fromLayerContext === 'current' && toLayerContext === 'current') {
-      return 1.0 // Full opacity for same-layer connections
-    }
-    
-    // Cross-layer connections - use minimum opacity of the entities involved
-    if (fromLayerContext === 'current' || toLayerContext === 'current') {
-      // Connection from/to current layer
-      const otherLayerContext = fromLayerContext === 'current' ? toLayerContext : fromLayerContext
-      
-      switch (otherLayerContext) {
-        case 'below': return 0.25 // Match below layer entity opacity
-        case 'above': return 0.15 // Match above layer entity opacity
-        default: return 0.1 // Other layers are very faint
-      }
-    }
-    
-    // Connections between background layers (shouldn't happen in current implementation)
-    return 0.1
+    if (isSelected || currentLayer === undefined) return 1
+    const distance = Math.max(Math.abs(fromEntity.layer - currentLayer), Math.abs(toEntity.layer - currentLayer))
+    return layerOpacity(distance)
   }
 
   // Defensive check to prevent zero-dimension rendering
