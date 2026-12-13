@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { Plus } from 'lucide-react'
 import { LAYERS } from '@/lib/entityTypes'
 import { ProjectsGrid } from '@/components/Projects/ProjectsGrid'
@@ -7,6 +8,7 @@ import { Wordmark } from '@/components/Marketing/Logo'
 import { TONE } from '@/components/Marketing/brand'
 import { UserMenu } from '@/components/Auth'
 import { auth } from '@/auth'
+import { ensureFirstProject } from '@/lib/api/onboarding'
 
 export const metadata: Metadata = {
   title: 'Projects',
@@ -20,6 +22,19 @@ export const viewport: Viewport = {
 
 export default async function ProjectsPage() {
   const session = await auth()
+
+  // First run: a user who hasn't been through the guide and has no projects
+  // goes straight into a new first project, where the guide opens.
+  let firstProjectId: string | null = null
+  if (session?.user?.id) {
+    try {
+      firstProjectId = await ensureFirstProject(session.user.id)
+    } catch (error) {
+      console.error('Failed to create first project:', error)
+    }
+  }
+  if (firstProjectId) redirect(`/projects/${firstProjectId}`)
+
   return (
     <div className="page-scroll site-root min-h-dvh bg-paper text-ink">
       <header className="border-b border-rule bg-paper/90">

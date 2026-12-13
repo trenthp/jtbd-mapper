@@ -19,6 +19,10 @@ Entities live on one layer. Connections (`SUPPORTS`, `DERIVES_FROM`, `CONFLICTS_
 
 Editing an entity's content (title, description, data, tags, status) records a `ChangeEvent` and flags every entity reachable through connections to a *higher* layer as `DOWNSTREAM_IMPACT`. Flagged entities get a dotted amber border on the canvas and appear in the sidebar's **Review** tab, where they can be jumped to or marked as reviewed. Deleting an entity flags every entity it was directly connected to (any layer, either direction) plus its downstream set. Editing a flagged entity clears its own flag. Moving entities never counts as a change. With one entity selected, the Review tab also previews what a change to it would affect.
 
+## First run
+
+A new account has no projects and no `onboardedAt`, so `/projects` creates **My first map** and opens it on the foundation layer with a docked guide: add a card, a user need and a business objective on layer 1, go up a layer, then connect a specification down to the need. Each step completes by itself from what is on the map, so a reload resumes where you left off. Finishing or **Skip guide** sets `onboardedAt`, and the guide doesn't return. Accounts that existed before the guide are marked onboarded by the migration.
+
 ## Stack
 
 - Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4
@@ -33,7 +37,7 @@ cp .env.example .env         # set DATABASE_URL, AUTH_SECRET, and Google and/or 
 npm install                 # postinstall runs prisma generate
 npx prisma migrate dev      # applies prisma/migrations to that database
 npm run dev                 # http://localhost:3000
-npm test                    # vitest: pure geometry and impact-analysis helpers
+npm test                    # vitest: pure geometry, card layout, impact-analysis and guide-step helpers
 ```
 
 ## Workspace layout
