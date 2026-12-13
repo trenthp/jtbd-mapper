@@ -35,7 +35,7 @@ export function SiteNav() {
           </Link>
           {/* No arrow here: the nav has to fit at 360px wide. */}
           <Link href={SIGN_IN_HREF} className="btn btn-primary h-11 px-3 text-sm sm:px-4">
-            Get started<span className="hidden sm:inline"> free</span>
+            <span>Get started<span className="hidden sm:inline"> free</span></span>
           </Link>
         </div>
       </nav>
