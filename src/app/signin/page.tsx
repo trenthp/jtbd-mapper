@@ -47,9 +47,9 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
             <p className="mt-2 text-ink-soft">to continue to your projects</p>
           </div>
 
-          <div className="border-2 border-ink bg-white p-6">
+          <div className="border border-ink bg-white p-6">
             {error && (
-              <p role="alert" className="mb-4 border-2 border-danger px-3 py-2 text-sm font-medium text-danger">
+              <p role="alert" className="mb-4 border border-danger px-3 py-2 text-sm font-medium text-danger">
                 {error}
               </p>
             )}
@@ -77,9 +77,9 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
 
             {authProviders.google && authProviders.email && (
               <div className="mono-label my-5 flex items-center gap-3 text-ink-faint">
-                <span className="h-[2px] flex-1 bg-ink" />
+                <span className="h-px flex-1 bg-ink" />
                 or
-                <span className="h-[2px] flex-1 bg-ink" />
+                <span className="h-px flex-1 bg-ink" />
               </div>
             )}
 

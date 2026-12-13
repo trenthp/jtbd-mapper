@@ -63,7 +63,7 @@ export function LayerNav() {
           </button>
           <button
             onClick={() => setExpanded(o => !o)}
-            className={`${iconBtn(expanded)} border-l-2 border-ink`}
+            className={`${iconBtn(expanded)} border-l border-ink`}
             title={expanded ? 'Collapse layers' : 'Show all layers'}
             aria-label="Toggle layer list"
             aria-expanded={expanded}
@@ -73,7 +73,7 @@ export function LayerNav() {
         </div>
 
         {expanded && (
-          <div className="border-t-2 border-ink" role="listbox" aria-label="Layer, top to bottom">
+          <div className="border-t border-ink" role="listbox" aria-label="Layer, top to bottom">
             {LAYERS_TOP_DOWN.map(layer => {
               const active = layer.id === currentLayer
               const foundation = layer.id === FOUNDATION_LAYER_ID
@@ -84,7 +84,7 @@ export function LayerNav() {
                   aria-selected={active}
                   onClick={() => pick(layer.id)}
                   className={`w-full flex items-center gap-2 min-h-11 lg:min-h-10 px-2 py-1 text-sm text-left ${
-                    foundation ? 'border-t-2 border-ink' : ''
+                    foundation ? 'border-t border-ink' : ''
                   } ${active ? 'bg-ink text-paper font-bold' : 'text-ink hover:bg-paper'}`}
                   title={layer.blurb}
                 >
@@ -101,7 +101,7 @@ export function LayerNav() {
 
             <button
               onClick={() => setShowOthers(!showOthers)}
-              className="w-full inline-flex items-center gap-2 h-11 lg:h-10 px-2 border-t-2 border-ink text-sm text-ink hover:bg-paper text-left"
+              className="w-full inline-flex items-center gap-2 h-11 lg:h-10 px-2 border-t border-ink text-sm text-ink hover:bg-paper text-left"
               aria-pressed={showOthers}
               title="Show the other layers faded behind this one"
             >

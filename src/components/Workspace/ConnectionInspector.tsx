@@ -42,7 +42,7 @@ export function ConnectionInspector({ connection, onNavigateToEntity }: Connecti
   }
 
   const endpoint = (e: typeof from) => e ? (
-    <button onClick={() => onNavigateToEntity(e.id)} className="flex-1 min-w-0 text-left px-2 py-1.5 border-2 border-ink bg-white hover:bg-paper">
+    <button onClick={() => onNavigateToEntity(e.id)} className="flex-1 min-w-0 text-left px-2 py-1.5 border border-ink bg-white hover:bg-paper">
       <div className="text-sm font-medium text-ink truncate">{e.title}</div>
       <LayerChip layer={e.layer} className="mt-1" />
     </button>
@@ -68,13 +68,13 @@ export function ConnectionInspector({ connection, onNavigateToEntity }: Connecti
         </div>
         <div>
           <label className={label}>Strength</label>
-          <div className="flex border-2 border-ink" role="group" aria-label="Strength">
+          <div className="flex border border-ink" role="group" aria-label="Strength">
             {CONNECTION_STRENGTHS.map(s => (
               <button
                 key={s}
                 onClick={() => save({ strength: s as ConnectionStrength })}
                 aria-pressed={connection.strength === s}
-                className={`flex-1 h-10 lg:h-9 text-sm font-medium not-first:border-l-2 border-ink ${
+                className={`flex-1 h-10 lg:h-9 text-sm font-medium not-first:border-l border-ink ${
                   connection.strength === s ? 'bg-ink text-paper' : 'bg-white text-ink hover:bg-paper'
                 }`}
               >
@@ -96,7 +96,7 @@ export function ConnectionInspector({ connection, onNavigateToEntity }: Connecti
         </div>
       </section>
 
-      <section className="pt-4 border-t-2 border-ink">
+      <section className="pt-4 border-t border-ink">
         <button onClick={handleDelete} className="btn btn-danger h-11 lg:h-10 w-full px-3 text-sm">
           <Trash2 className="h-4 w-4" aria-hidden="true" /> Delete connection
         </button>

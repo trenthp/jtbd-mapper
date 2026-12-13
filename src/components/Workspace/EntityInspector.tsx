@@ -139,7 +139,7 @@ export function EntityInspector({ entity, onNavigateToEntity }: EntityInspectorP
   return (
     <div className="space-y-5 p-4">
       {status && (
-        <div className="border-2 border-ink bg-flag p-3">
+        <div className="border border-ink bg-flag p-3">
           <div className="flex items-start gap-2">
             <FlagMark className="mt-0.5 bg-white" />
             <div className="text-sm text-ink flex-1">
@@ -160,7 +160,7 @@ export function EntityInspector({ entity, onNavigateToEntity }: EntityInspectorP
 
       {isUntraced && (
         // Dashed ink, like the card's border when untraced
-        <p className="border-2 border-dashed border-ink px-3 py-2 text-sm text-ink">
+        <p className="border border-dashed border-ink px-3 py-2 text-sm text-ink">
           <strong>Untraced:</strong> nothing connects this down to the foundation.
         </p>
       )}
@@ -229,7 +229,7 @@ export function EntityInspector({ entity, onNavigateToEntity }: EntityInspectorP
                 <button
                   key={f.key}
                   onClick={() => setAdded(s => new Set(s).add(f.key))}
-                  className="inline-flex items-center gap-1 h-8 px-2 text-xs font-medium text-ink border-2 border-dashed border-ink hover:border-solid hover:bg-ink hover:text-paper"
+                  className="inline-flex items-center gap-1 h-8 px-2 text-xs font-medium text-ink border border-dashed border-ink hover:border-solid hover:bg-ink hover:text-paper"
                 >
                   <Plus className="h-3 w-3" aria-hidden="true" /> {f.label}
                 </button>
@@ -291,7 +291,7 @@ export function EntityInspector({ entity, onNavigateToEntity }: EntityInspectorP
         </section>
       )}
 
-      <section className="pt-4 border-t-2 border-ink">
+      <section className="pt-4 border-t border-ink">
         <button
           onClick={handleDelete}
           disabled={busy}

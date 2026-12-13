@@ -59,7 +59,7 @@ export default function NewProjectPage() {
         <h1 className="font-display text-5xl leading-[0.98] font-black tracking-[-0.03em]">New project</h1>
         <p className="mt-3 text-ink-soft">Name it now. You can change the name and description later.</p>
 
-        <form onSubmit={handleSubmit} className="mt-8 space-y-6 border-2 border-ink bg-white p-5 sm:p-6">
+        <form onSubmit={handleSubmit} className="mt-8 space-y-6 border border-ink bg-white p-5 sm:p-6">
           <div>
             <label htmlFor="name" className="mono-label mb-2 block text-ink">
               Project name
@@ -91,7 +91,7 @@ export default function NewProjectPage() {
             />
           </div>
 
-          <div className="flex items-center justify-between gap-3 border-t-2 border-ink pt-6">
+          <div className="flex items-center justify-between gap-3 border-t border-ink pt-6">
             <Link href="/projects" className="btn btn-secondary h-11 px-4 text-sm">
               Cancel
             </Link>
@@ -108,9 +108,9 @@ export default function NewProjectPage() {
 
         <section className="mt-10">
           <h2 className="mono-label text-ink-soft">Where to start</h2>
-          <ol className="mt-3 border-2 border-ink bg-white" aria-label="The four layers, top to bottom">
+          <ol className="mt-3 border border-ink bg-white" aria-label="The four layers, top to bottom">
             {LAYERS_TOP_DOWN.map(layer => (
-              <li key={layer.id} className="flex items-start gap-3 border-ink px-3 py-2.5 not-last:border-b-2">
+              <li key={layer.id} className="flex items-start gap-3 border-ink px-3 py-2.5 not-last:border-b">
                 <LayerChip layer={layer} className="mt-0.5" />
                 <p className="text-sm text-ink-soft">
                   <strong className="font-bold text-ink">{stackLabel(layer)}.</strong> {layer.blurb}.

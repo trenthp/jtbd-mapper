@@ -92,7 +92,7 @@ export function CanvasToolStrip({ onCreateEntity }: CanvasToolStripProps) {
         <div className="flex items-center">
           <button
             onClick={() => create(STICKY)}
-            className={`inline-flex items-center gap-1.5 h-11 lg:h-10 pl-2.5 pr-2 border-2 border-ink ${tone.bg} ${tone.fg} hover:bg-ink hover:text-paper transition-colors`}
+            className={`inline-flex items-center gap-1.5 h-11 lg:h-10 pl-2.5 pr-2 border border-ink ${tone.bg} ${tone.fg} hover:bg-ink hover:text-paper transition-colors`}
             title="Add sticky (Ctrl+Shift+N)"
           >
             <Plus className="h-5 w-5" strokeWidth={2.5} />
@@ -100,7 +100,7 @@ export function CanvasToolStrip({ onCreateEntity }: CanvasToolStripProps) {
           </button>
           <button
             onClick={() => setTypesOpen(o => !o)}
-            className={`inline-flex items-center justify-center h-11 lg:h-10 w-8 border-2 border-l-0 border-ink ${tone.bg} ${tone.fg} hover:bg-ink hover:text-paper transition-colors`}
+            className={`inline-flex items-center justify-center h-11 lg:h-10 w-8 border border-l-0 border-ink ${tone.bg} ${tone.fg} hover:bg-ink hover:text-paper transition-colors`}
             title="Choose entity type"
             aria-label="Choose entity type"
             aria-expanded={typesOpen}
@@ -129,8 +129,8 @@ export function CanvasToolStrip({ onCreateEntity }: CanvasToolStripProps) {
 
         {typesOpen && (
           <div className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 max-w-[calc(100vw-1.5rem)] max-h-[60dvh] overflow-y-auto ${floatingPanel}`}>
-            <div className="mono-label flex items-center gap-2 px-3 py-2 text-ink-soft border-b-2 border-ink">
-              <span className={`inline-block h-3 w-3 border-2 border-ink ${tone.bg}`} aria-hidden />
+            <div className="mono-label flex items-center gap-2 px-3 py-2 text-ink-soft border-b border-ink">
+              <span className={`inline-block h-3 w-3 border border-ink ${tone.bg}`} aria-hidden />
               Add to layer {String(currentLayer).padStart(2, '0')}
             </div>
             {types.map(t => (

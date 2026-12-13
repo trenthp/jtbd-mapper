@@ -52,14 +52,14 @@ export function WorkspaceLayout({ header, canvas, coach, onNavigateToEntity }: W
       <div className="flex-1 flex min-h-0 relative">
         {/* Outline: column on desktop, drawer on mobile */}
         {outlineOpen && !isMobile && (
-          <aside className="w-72 shrink-0 bg-white border-r-2 border-ink flex flex-col">
+          <aside className="w-72 shrink-0 bg-white border-r border-ink flex flex-col">
             <OutlinePanel onNavigateToEntity={navigate} />
           </aside>
         )}
         {outlineOpen && isMobile && (
           <div className="fixed inset-0 z-40 flex">
             <div className="absolute inset-0 bg-ink/40" onClick={() => setOutlineOpen(false)} />
-            <aside className="relative w-[85vw] max-w-sm bg-white border-r-2 border-ink flex flex-col">
+            <aside className="relative w-[85vw] max-w-sm bg-white border-r border-ink flex flex-col">
               <OutlinePanel onNavigateToEntity={navigate} onClose={() => setOutlineOpen(false)} />
             </aside>
           </div>
@@ -73,14 +73,14 @@ export function WorkspaceLayout({ header, canvas, coach, onNavigateToEntity }: W
 
         {/* Inspector: column on desktop, bottom sheet on mobile */}
         {showInspector && !isMobile && (
-          <aside className="w-80 shrink-0 bg-white border-l-2 border-ink flex flex-col">
+          <aside className="w-80 shrink-0 bg-white border-l border-ink flex flex-col">
             <InspectorPanel onNavigateToEntity={navigate} onClose={handleCloseInspector} />
           </aside>
         )}
         {showInspector && isMobile && (
           <div className="fixed inset-0 z-40 flex flex-col justify-end">
             <div className="absolute inset-0 bg-ink/40" onClick={handleCloseInspector} />
-            <div className="relative bg-white border-t-2 border-ink h-[60dvh] flex flex-col safe-bottom">
+            <div className="relative bg-white border-t border-ink h-[60dvh] flex flex-col safe-bottom">
               <div className="mx-auto mt-2 h-1 w-10 bg-ink" aria-hidden="true" />
               <InspectorPanel onNavigateToEntity={navigate} onClose={handleCloseInspector} />
             </div>

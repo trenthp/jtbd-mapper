@@ -38,7 +38,7 @@ export function ProjectsGrid() {
     return (
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading projects">
         {[...Array(6)].map((_, i) => (
-          <div key={i} className="animate-pulse border-2 border-ink bg-white p-5">
+          <div key={i} className="animate-pulse border border-ink bg-white p-5">
             <div className="mb-3 h-6 w-2/3 bg-paper-deep" />
             <div className="mb-2 h-4 bg-paper-deep" />
             <div className="mb-5 h-4 w-1/2 bg-paper-deep" />
@@ -51,7 +51,7 @@ export function ProjectsGrid() {
 
   if (!projects || projects.length === 0) {
     return (
-      <div className="border-2 border-ink bg-white p-8 sm:p-10">
+      <div className="border border-ink bg-white p-8 sm:p-10">
         <h3 className="font-display text-2xl font-black tracking-[-0.02em] text-ink">No projects yet</h3>
         <p className="mt-2 mb-6 text-ink-soft">Start one and lay its foundation first.</p>
         <Link href="/projects/new" className="btn btn-primary h-11 px-4 text-sm">
@@ -67,7 +67,7 @@ export function ProjectsGrid() {
         <li key={project.id}>
           <Link
             href={`/projects/${project.id}`}
-            className="group flex h-full flex-col border-2 border-ink bg-white p-5 text-ink transition-colors hover:bg-ink hover:text-paper"
+            className="group flex h-full flex-col border border-ink bg-white p-5 text-ink transition-colors hover:bg-ink hover:text-paper"
           >
             <h3 className="text-lg leading-tight font-bold">{project.name}</h3>
             {project.description && (

@@ -57,7 +57,7 @@ export function UserMenu({ user: userProp, className }: { user?: UserMenuUser | 
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Account: ${label}`}
-        className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden border-2 border-ink font-mono text-xs font-medium transition-colors ${
+        className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden border border-ink font-mono text-xs font-medium transition-colors ${
           open ? 'bg-ink text-paper' : 'bg-white text-ink hover:bg-ink hover:text-paper'
         }`}
       >
@@ -67,9 +67,9 @@ export function UserMenu({ user: userProp, className }: { user?: UserMenuUser | 
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-50 mt-1 w-64 max-w-[calc(100vw-1rem)] border-2 border-ink bg-white"
+          className="absolute right-0 z-50 mt-1 w-64 max-w-[calc(100vw-1rem)] border border-ink bg-white"
         >
-          <div className="border-b-2 border-ink px-3 py-2.5">
+          <div className="border-b border-ink px-3 py-2.5">
             {user.name && <p className="truncate text-sm font-bold text-ink">{user.name}</p>}
             {user.email && <p className="truncate font-mono text-xs text-ink-soft">{user.email}</p>}
           </div>

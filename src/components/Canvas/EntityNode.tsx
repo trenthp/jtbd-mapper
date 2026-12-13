@@ -59,13 +59,13 @@ interface EntityNodeProps {
 }
 
 /** Border by state, in the Slab style: flat ink, heavier when it matters. */
-const BORDER = { plain: 2, hovered: 3, selected: 4 }
+const BORDER = { plain: 1, hovered: 2, selected: 3 }
 const UNTRACED_DASH = [6, 4]
 
 const TAG_TEXT = { review: 'REVIEW', untraced: 'UNTRACED' }
 
 /**
- * A card on the canvas, Slab style: white, square, 2px ink border, a band
+ * A card on the canvas, Slab style: white, square, 1px ink border, a band
  * in its layer's colour across the top, a monospace label ("02 · FUNCTIONAL
  * SPEC"), then title and description, never truncated (the card grows to
  * fit). REVIEW (yellow) and UNTRACED (ink) tags sit at the right of the
@@ -222,7 +222,7 @@ export const EntityNode = memo(function EntityNode({
             />
             {review && (
               // Flag yellow always gets an ink edge, as in the panels' FlagMark
-              <Rect x={0.75} y={0.75} width={tag.width - 1.5} height={tag.height - 1.5} stroke={INK} strokeWidth={1.5} perfectDrawEnabled={false} />
+              <Rect x={0.5} y={0.5} width={tag.width - 1} height={tag.height - 1} stroke={INK} strokeWidth={1} perfectDrawEnabled={false} />
             )}
             <MonoText
               x={TAG.padX}
@@ -378,7 +378,7 @@ function DetailsButton({ x, y, onPress }: { x: number; y: number; onPress: () =>
       {/* Larger invisible hit area for fingers */}
       <Rect x={-hitPad} y={-hitPad} width={size + hitPad * 2} height={size + hitPad * 2} fill="transparent" />
       {/* Square, ink-edged; inverts on hover like the chrome's icon buttons */}
-      <Rect x={1} y={1} width={size - 2} height={size - 2} fill={hover ? INK : WHITE} stroke={INK} strokeWidth={2} />
+      <Rect x={0.5} y={0.5} width={size - 1} height={size - 1} fill={hover ? INK : WHITE} stroke={INK} strokeWidth={1} />
       {[-5, 0, 5].map(dx => (
         <Rect key={dx} x={size / 2 + dx - 1.5} y={size / 2 - 1.5} width={3} height={3} fill={hover ? WHITE : INK} listening={false} />
       ))}

@@ -191,9 +191,9 @@ export default function ProjectPage() {
 
       {showDeleteConfirm && (
         <div className="fixed inset-0 bg-ink/50 flex items-center justify-center z-50 p-4">
-          <div role="alertdialog" aria-modal="true" aria-labelledby="delete-project-title" className="bg-white border-2 border-ink p-6 max-w-md w-full text-ink">
+          <div role="alertdialog" aria-modal="true" aria-labelledby="delete-project-title" className="bg-white border border-ink p-6 max-w-md w-full text-ink">
             <div className="flex items-center gap-3 mb-4">
-              <div className="shrink-0 w-10 h-10 border-2 border-danger flex items-center justify-center">
+              <div className="shrink-0 w-10 h-10 border border-danger flex items-center justify-center">
                 <Trash2 className="h-5 w-5 text-danger" aria-hidden="true" />
               </div>
               <div>

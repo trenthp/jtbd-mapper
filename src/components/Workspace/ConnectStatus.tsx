@@ -52,7 +52,7 @@ export function ConnectStatus() {
     >
       {notice && (
         <div
-          className={`pointer-events-auto flex items-center gap-3 max-w-full border-2 px-3 py-2 text-sm text-white ${
+          className={`pointer-events-auto flex items-center gap-3 max-w-full border px-3 py-2 text-sm text-white ${
             notice.kind === 'error' ? 'bg-danger border-danger' : 'bg-ink border-ink'
           }`}
           role={notice.kind === 'error' ? 'alert' : 'status'}
@@ -68,7 +68,7 @@ export function ConnectStatus() {
             <span className="min-w-0">{notice.text}</span>
           )}
           {notice.kind === 'connected' && canUndo && (
-            <button onClick={undo} className="shrink-0 mono-label border-2 border-white px-2 py-1 -my-1 hover:bg-white hover:text-ink">
+            <button onClick={undo} className="shrink-0 mono-label border border-white px-2 py-1 -my-1 hover:bg-white hover:text-ink">
               Undo
             </button>
           )}
@@ -83,7 +83,7 @@ export function ConnectStatus() {
       )}
 
       {status && (
-        <div className="pointer-events-auto flex items-center gap-2 max-w-full border-2 border-ink bg-white text-ink pl-3 pr-1 py-1">
+        <div className="pointer-events-auto flex items-center gap-2 max-w-full border border-ink bg-white text-ink pl-3 pr-1 py-1">
           <span aria-hidden className="h-2.5 w-2.5 shrink-0 bg-ink" />
           <span className="truncate mono-label">{status}</span>
           {isConnectMode && (

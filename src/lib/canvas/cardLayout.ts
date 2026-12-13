@@ -22,7 +22,7 @@ export const CARD_INNER_WIDTH = CARD_WIDTH - CARD_PADDING * 2
 /** The solid layer-colour band across the top of the card… */
 export const BAND_HEIGHT = 10
 /** …and the ink rule under it. */
-export const BAND_RULE = 2
+export const BAND_RULE = 1
 
 export type FontRole = 'sans' | 'mono'
 
