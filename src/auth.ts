@@ -8,7 +8,6 @@ import Resend from 'next-auth/providers/resend'
 import { PrismaAdapter } from '@auth/prisma-adapter'
 import { prisma } from '@/lib/prisma'
 import { authConfig } from '@/auth.config'
-import { createSampleProject } from '@/lib/api/sampleProject'
 
 /**
  * Which sign-in methods are configured. A provider whose env vars are missing
@@ -39,15 +38,4 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   adapter: PrismaAdapter(prisma),
   providers,
-  events: {
-    // New accounts start with a worked example rather than a blank list.
-    async createUser({ user }) {
-      if (!user.id) return
-      try {
-        await createSampleProject(user.id)
-      } catch (error) {
-        console.error('Failed to create sample project:', error)
-      }
-    },
-  },
 })

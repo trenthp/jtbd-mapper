@@ -3,17 +3,29 @@
 import { useEffect, useRef, useState } from 'react'
 import { MousePointer2, Hand, Zap, Plus, ChevronUp, Grid3x3, Maximize2 } from 'lucide-react'
 import { useCanvasStore } from '@/stores/canvasStore'
-import { STICKY, typesForLayer, EntityTypeDef } from '@/lib/entityTypes'
+import { STICKY, typesForLayer, layerDef, EntityTypeDef } from '@/lib/entityTypes'
+import { TONE } from '@/components/Marketing/brand'
+import { ConnectStatus } from './ConnectStatus'
+import { iconBtn, floatingPanel } from './chrome'
 
 interface CanvasToolStripProps {
   /** Create an entity of `type` at the centre of the current view */
   onCreateEntity: (type: string) => void
 }
 
-const btn = (active: boolean) =>
-  `inline-flex items-center justify-center h-11 w-11 lg:h-10 lg:w-10 rounded-lg transition-colors ${
-    active ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100'
-  }`
+/** Tool button: the chrome's square icon button, with room for a key hint. */
+const btn = (active: boolean) => `relative ${iconBtn(active)}`
+
+/** Keyboard hint in the button's corner (hidden on touch-sized screens). */
+function Kbd({ k }: { k: string }) {
+  return (
+    <span aria-hidden className="pointer-events-none absolute bottom-0.5 right-1 hidden lg:block font-mono text-[9px] leading-none opacity-70">
+      {k}
+    </span>
+  )
+}
+
+const divider = <div className="w-0.5 self-stretch bg-ink mx-0.5" />
 
 /** Floating mode/view controls, bottom-centre of the canvas. */
 export function CanvasToolStrip({ onCreateEntity }: CanvasToolStripProps) {
@@ -55,35 +67,40 @@ export function CanvasToolStrip({ onCreateEntity }: CanvasToolStripProps) {
   const create = (t: EntityTypeDef) => { setTypesOpen(false); onCreateEntity(t.type) }
 
   const selectActive = currentTool.type === 'select' && !connectionMode.isActive
+  // Add creates on the current layer, so it wears that layer's colour
+  const tone = TONE[layerDef(currentLayer).tone]
 
   return (
     <div className="absolute left-1/2 -translate-x-1/2 bottom-3 lg:bottom-4 z-20 w-max safe-bottom pointer-events-none">
-      <div ref={stripRef} className="relative pointer-events-auto flex items-center gap-1 p-1 bg-white/95 backdrop-blur border border-gray-200 rounded-xl shadow-lg">
+      <div ref={stripRef} className={`relative pointer-events-auto flex items-center gap-1 p-1 ${floatingPanel}`}>
         <button onClick={selectTool} className={btn(selectActive)} title="Select (V)" aria-label="Select tool" aria-pressed={selectActive}>
           <MousePointer2 className="h-5 w-5" />
+          <Kbd k="V" />
         </button>
         <button onClick={panTool} className={btn(currentTool.type === 'pan')} title="Pan (H)" aria-label="Pan tool" aria-pressed={currentTool.type === 'pan'}>
           <Hand className="h-5 w-5" />
+          <Kbd k="H" />
         </button>
-        <button onClick={toggleConnect} className={btn(connectionMode.isActive)} title="Connect entities (C)" aria-label="Connect tool" aria-pressed={connectionMode.isActive}>
+        <button onClick={toggleConnect} className={btn(connectionMode.isActive)} title="Connect: tap a card, then another (C)" aria-label="Connect tool" aria-pressed={connectionMode.isActive}>
           <Zap className="h-5 w-5" />
+          <Kbd k="C" />
         </button>
 
-        <div className="w-px h-6 bg-gray-200 mx-0.5" />
+        {divider}
 
         {/* Add: primary click creates a blank sticky; chevron picks a layer type */}
         <div className="flex items-center">
           <button
             onClick={() => create(STICKY)}
-            className="inline-flex items-center gap-1.5 h-11 lg:h-10 pl-3 pr-2 rounded-l-lg bg-blue-600 text-white hover:bg-blue-700 text-sm font-medium"
+            className={`inline-flex items-center gap-1.5 h-11 lg:h-10 pl-2.5 pr-2 border-2 border-ink ${tone.bg} ${tone.fg} hover:bg-ink hover:text-paper transition-colors`}
             title="Add sticky (Ctrl+Shift+N)"
           >
-            <Plus className="h-5 w-5" />
-            <span className="hidden sm:inline">Add</span>
+            <Plus className="h-5 w-5" strokeWidth={2.5} />
+            <span className="hidden sm:inline mono-label">Add</span>
           </button>
           <button
             onClick={() => setTypesOpen(o => !o)}
-            className="inline-flex items-center justify-center h-11 lg:h-10 w-8 rounded-r-lg bg-blue-600 text-white hover:bg-blue-700 border-l border-blue-500"
+            className={`inline-flex items-center justify-center h-11 lg:h-10 w-8 border-2 border-l-0 border-ink ${tone.bg} ${tone.fg} hover:bg-ink hover:text-paper transition-colors`}
             title="Choose entity type"
             aria-label="Choose entity type"
             aria-expanded={typesOpen}
@@ -92,7 +109,7 @@ export function CanvasToolStrip({ onCreateEntity }: CanvasToolStripProps) {
           </button>
         </div>
 
-        <div className="w-px h-6 bg-gray-200 mx-0.5" />
+        {divider}
 
         <button
           onClick={() => setGridSettings({ snapToGrid: !gridSettings.snapToGrid })}
@@ -107,18 +124,24 @@ export function CanvasToolStrip({ onCreateEntity }: CanvasToolStripProps) {
           <Maximize2 className="h-5 w-5" />
         </button>
 
+        {/* Connect mode / connection feedback, just above the strip */}
+        {!typesOpen && <ConnectStatus />}
+
         {typesOpen && (
-          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 max-w-[calc(100vw-1.5rem)] max-h-[60dvh] overflow-y-auto bg-white border border-gray-200 rounded-lg shadow-lg py-1">
-            <div className="px-3 py-1.5 text-xs font-medium text-gray-500 uppercase tracking-wide">Add to layer {currentLayer}</div>
+          <div className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 max-w-[calc(100vw-1.5rem)] max-h-[60dvh] overflow-y-auto ${floatingPanel}`}>
+            <div className="mono-label flex items-center gap-2 px-3 py-2 text-ink-soft border-b-2 border-ink">
+              <span className={`inline-block h-3 w-3 border-2 border-ink ${tone.bg}`} aria-hidden />
+              Add to layer {String(currentLayer).padStart(2, '0')}
+            </div>
             {types.map(t => (
               <button
                 key={t.type}
                 onClick={() => create(t)}
-                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 text-left"
+                className="w-full flex items-center gap-2 px-3 py-2 text-sm font-medium text-ink hover:bg-ink hover:text-paper text-left"
               >
-                <t.icon className={`h-4 w-4 ${t.color}`} />
+                <t.icon className="h-4 w-4" />
                 {t.name}
-                {t === STICKY && <span className="ml-auto text-xs text-gray-400">blank</span>}
+                {t === STICKY && <span className="ml-auto mono-label opacity-70">blank</span>}
               </button>
             ))}
           </div>

@@ -5,13 +5,14 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Project } from '@prisma/client'
 import {
-  ArrowLeft, Undo2, Redo2, MoreHorizontal, Pencil, Trash2, AlertTriangle, Maximize2, Download,
+  ArrowLeft, Undo2, Redo2, MoreHorizontal, Pencil, Trash2, Maximize2, Download,
 } from 'lucide-react'
 import { useHistoryStore } from '@/stores/historyStore'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useEntityStore } from '@/stores/entityStore'
 import { useUIStore } from '@/stores/uiStore'
 import { api } from '@/lib/client/api'
+import { FlagCount, floatingPanel, iconBtn } from './chrome'
 
 interface ProjectHeaderProps {
   project: Project
@@ -19,8 +20,6 @@ interface ProjectHeaderProps {
   onDeleteRequest: () => void
   onExport: () => void
 }
-
-const iconBtn = 'inline-flex items-center justify-center h-9 w-9 rounded-md text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent'
 
 export function ProjectHeader({ project, onProjectChange, onDeleteRequest, onExport }: ProjectHeaderProps) {
   const router = useRouter()
@@ -67,10 +66,10 @@ export function ProjectHeader({ project, onProjectChange, onDeleteRequest, onExp
   }
 
   return (
-    <header className="bg-white border-b border-gray-200 flex items-center gap-2 px-2 lg:px-3 py-1.5 z-30">
+    <header className="bg-paper border-b-2 border-ink flex items-center gap-2 px-1.5 lg:px-2 py-1 z-30">
       {/* Left cluster */}
       <div className="flex items-center gap-1 min-w-0 flex-1">
-        <button onClick={() => router.push('/projects')} className={iconBtn} title="Back to projects" aria-label="Back to projects">
+        <button onClick={() => router.push('/projects')} className={iconBtn()} title="Back to projects" aria-label="Back to projects">
           <ArrowLeft className="h-5 w-5" />
         </button>
         {renaming ? (
@@ -83,34 +82,34 @@ export function ProjectHeader({ project, onProjectChange, onDeleteRequest, onExp
               if (e.key === 'Enter') commitRename()
               if (e.key === 'Escape') { setDraftName(project.name); setRenaming(false) }
             }}
-            className="h-9 px-2 text-base font-semibold text-gray-900 border border-blue-400 rounded-md outline-none min-w-0 w-48 lg:w-64"
+            className="field h-10 px-2 text-base font-bold min-w-0 w-48 lg:w-64"
           />
         ) : (
           <button
             onClick={() => setRenaming(true)}
-            className="group h-9 px-2 rounded-md hover:bg-gray-100 text-base font-semibold text-gray-900 truncate min-w-0 max-w-[40vw] lg:max-w-xs text-left inline-flex items-center gap-2"
+            className="group h-10 px-2 text-base font-bold text-ink truncate min-w-0 max-w-[40vw] lg:max-w-xs text-left inline-flex items-center gap-2 hover:underline underline-offset-4 decoration-2"
             title="Rename project"
           >
             <span className="truncate">{project.name}</span>
-            <Pencil className="h-3.5 w-3.5 text-gray-400 opacity-0 group-hover:opacity-100 shrink-0" />
+            <Pencil className="h-3.5 w-3.5 text-ink-soft opacity-0 group-hover:opacity-100 shrink-0" aria-hidden="true" />
           </button>
         )}
       </div>
 
       {/* Right cluster */}
       <div className="flex items-center gap-1">
-        <button onClick={() => undo()} disabled={busy || past.length === 0} className={iconBtn}
+        <button onClick={() => undo()} disabled={busy || past.length === 0} className={iconBtn()}
           title={past.length ? `Undo ${past[past.length - 1].label.toLowerCase()} (Ctrl+Z)` : 'Nothing to undo'} aria-label="Undo">
           <Undo2 className="h-5 w-5" />
         </button>
-        <button onClick={() => redo()} disabled={busy || future.length === 0} className={iconBtn}
+        <button onClick={() => redo()} disabled={busy || future.length === 0} className={iconBtn()}
           title={future.length ? `Redo ${future[0].label.toLowerCase()} (Ctrl+Y)` : 'Nothing to redo'} aria-label="Redo">
           <Redo2 className="h-5 w-5" />
         </button>
 
         <button
           onClick={() => viewActions.zoomToFit?.()}
-          className="hidden lg:inline-flex items-center gap-1 h-9 px-2 rounded-md text-sm text-gray-600 hover:bg-gray-100 tabular-nums"
+          className="hidden lg:inline-flex items-center gap-1.5 h-10 px-2 font-mono text-xs font-medium text-ink hover:bg-ink hover:text-paper tabular-nums"
           title="Zoom to fit (Ctrl+0)"
         >
           <Maximize2 className="h-4 w-4" />
@@ -119,27 +118,26 @@ export function ProjectHeader({ project, onProjectChange, onDeleteRequest, onExp
 
         <button
           onClick={openReview}
-          className={`inline-flex items-center gap-1.5 h-9 px-2 rounded-md text-sm font-medium ${
-            flaggedCount > 0 ? 'text-amber-800 bg-amber-50 hover:bg-amber-100' : 'text-gray-600 hover:bg-gray-100'
+          className={`inline-flex items-center gap-1.5 h-10 px-2 text-sm font-bold transition-colors ${
+            flaggedCount > 0 ? 'bg-flag text-ink border-2 border-ink hover:bg-ink hover:text-paper' : 'text-ink hover:bg-ink hover:text-paper'
           }`}
           title="Review queue"
+          aria-label={flaggedCount > 0 ? `Review queue, ${flaggedCount} flagged` : 'Review queue'}
         >
-          <AlertTriangle className="h-4 w-4" />
+          <span className="inline-block h-3 w-3 border-2 border-current" aria-hidden="true" />
           <span className="hidden sm:inline">Review</span>
-          {flaggedCount > 0 && (
-            <span className="text-xs bg-amber-500 text-white px-1.5 rounded-full">{flaggedCount}</span>
-          )}
+          {flaggedCount > 0 && <FlagCount count={flaggedCount} className="bg-white" />}
         </button>
 
         <div className="relative" ref={menuRef}>
-          <button onClick={() => setMenuOpen(o => !o)} className={iconBtn} title="More" aria-label="More actions" aria-expanded={menuOpen}>
+          <button onClick={() => setMenuOpen(o => !o)} className={iconBtn(menuOpen)} title="More" aria-label="More actions" aria-expanded={menuOpen}>
             <MoreHorizontal className="h-5 w-5" />
           </button>
           {menuOpen && (
-            <div className="absolute right-0 mt-1 w-52 bg-white border border-gray-200 rounded-lg shadow-lg py-1 z-50">
+            <div className={`absolute right-0 mt-1 w-52 ${floatingPanel} z-50`}>
               <MenuItem icon={Pencil} label="Rename project" onClick={() => { setMenuOpen(false); setRenaming(true) }} />
               <MenuItem icon={Download} label="Export as JSON" onClick={() => { setMenuOpen(false); onExport() }} />
-              <div className="my-1 border-t border-gray-100" />
+              <div className="border-t-2 border-ink" />
               <MenuItem icon={Trash2} label="Delete project" danger onClick={() => { setMenuOpen(false); onDeleteRequest() }} />
             </div>
           )}
@@ -155,9 +153,11 @@ function MenuItem({ icon: Icon, label, onClick, danger }: { icon: typeof Pencil;
   return (
     <button
       onClick={onClick}
-      className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left hover:bg-gray-50 ${danger ? 'text-red-600' : 'text-gray-700'}`}
+      className={`w-full flex items-center gap-2 px-3 h-11 lg:h-10 text-sm font-medium text-left ${
+        danger ? 'text-danger hover:bg-danger hover:text-white' : 'text-ink hover:bg-ink hover:text-paper'
+      }`}
     >
-      <Icon className="h-4 w-4" />
+      <Icon className="h-4 w-4" aria-hidden="true" />
       {label}
     </button>
   )

@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Loader2 } from 'lucide-react'
+import { FOUNDATION_LAYER_ID, LAYERS_TOP_DOWN, stackLabel } from '@/lib/entityTypes'
+import { LayerChip } from '@/components/Marketing/LayerChip'
 
 export default function NewProjectPage() {
   const router = useRouter()
@@ -44,90 +46,80 @@ export default function NewProjectPage() {
   }
 
   return (
-    <div className="page-scroll min-h-screen bg-gray-50">
-      <div className="max-w-2xl mx-auto pt-16 pb-24 px-4 sm:px-6 lg:px-8">
-        <div className="mb-8">
-          <Link
-            href="/projects"
-            className="inline-flex items-center text-sm font-medium text-gray-500 hover:text-gray-700 mb-4"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to projects
-          </Link>
-          
-          <h1 className="text-3xl font-bold text-gray-900">Create New Project</h1>
-          <p className="mt-2 text-gray-600">
-            Set up a new Throughline project
-          </p>
-        </div>
+    <div className="page-scroll site-root min-h-dvh bg-paper text-ink">
+      <div className="mx-auto max-w-2xl px-4 pt-12 pb-24 sm:px-6 sm:pt-16 lg:px-8">
+        <Link
+          href="/projects"
+          className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-ink underline-offset-4 hover:underline"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Back to projects
+        </Link>
 
-        <div className="bg-white shadow-sm rounded-lg">
-          <form onSubmit={handleSubmit} className="p-6 space-y-6">
-            {/* Project Name */}
-            <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
-                Project Name *
-              </label>
-              <input
-                type="text"
-                id="name"
-                name="name"
-                required
-                value={formData.name}
-                onChange={handleInputChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                placeholder="Enter project name..."
-              />
-            </div>
+        <h1 className="font-display text-5xl leading-[0.98] font-black tracking-[-0.03em]">New project</h1>
+        <p className="mt-3 text-ink-soft">Name it now. You can change the name and description later.</p>
 
-            {/* Description */}
-            <div>
-              <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-2">
-                Description
-              </label>
-              <textarea
-                id="description"
-                name="description"
-                rows={3}
-                value={formData.description}
-                onChange={handleInputChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                placeholder="Describe your project..."
-              />
-            </div>
-
-
-            {/* Form Actions */}
-            <div className="flex items-center justify-between pt-6 border-t border-gray-200">
-              <Link
-                href="/projects"
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-              >
-                Cancel
-              </Link>
-              
-              <button
-                type="submit"
-                disabled={loading || !formData.name.trim()}
-                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                {loading ? 'Creating...' : 'Create Project'}
-              </button>
-            </div>
-          </form>
-        </div>
-
-        {/* Info Card */}
-        <div className="mt-8 bg-blue-50 border border-blue-200 rounded-lg p-6">
-          <h3 className="text-lg font-medium text-blue-900 mb-3">Getting Started</h3>
-          <div className="text-sm text-blue-800 space-y-2">
-            <p><strong>Layer 1:</strong> Start with user jobs, business objectives, and constraints</p>
-            <p><strong>Layer 2:</strong> Define functional specifications and system requirements</p>
-            <p><strong>Layer 3:</strong> Map out interactions and information architecture</p>
-            <p><strong>Layer 4:</strong> Design interface elements and navigation</p>
+        <form onSubmit={handleSubmit} className="mt-8 space-y-6 border-2 border-ink bg-white p-5 sm:p-6">
+          <div>
+            <label htmlFor="name" className="mono-label mb-2 block text-ink">
+              Project name
+            </label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              required
+              value={formData.name}
+              onChange={handleInputChange}
+              className="field h-11 px-3 text-base"
+              placeholder="Bill splitting app"
+            />
           </div>
-        </div>
+
+          <div>
+            <label htmlFor="description" className="mono-label mb-2 block text-ink">
+              Description <span className="normal-case tracking-normal text-ink-faint">(optional)</span>
+            </label>
+            <textarea
+              id="description"
+              name="description"
+              rows={3}
+              value={formData.description}
+              onChange={handleInputChange}
+              className="field px-3 py-2 text-base"
+              placeholder="What is this project for?"
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-3 border-t-2 border-ink pt-6">
+            <Link href="/projects" className="btn btn-secondary h-11 px-4 text-sm">
+              Cancel
+            </Link>
+            <button
+              type="submit"
+              disabled={loading || !formData.name.trim()}
+              className="btn btn-primary h-11 px-4 text-sm"
+            >
+              {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+              {loading ? 'Creating…' : 'Create project'}
+            </button>
+          </div>
+        </form>
+
+        <section className="mt-10">
+          <h2 className="mono-label text-ink-soft">Where to start</h2>
+          <ol className="mt-3 border-2 border-ink bg-white" aria-label="The four layers, top to bottom">
+            {LAYERS_TOP_DOWN.map(layer => (
+              <li key={layer.id} className="flex items-start gap-3 border-ink px-3 py-2.5 not-last:border-b-2">
+                <LayerChip layer={layer} className="mt-0.5" />
+                <p className="text-sm text-ink-soft">
+                  <strong className="font-bold text-ink">{stackLabel(layer)}.</strong> {layer.blurb}.
+                  {layer.id === FOUNDATION_LAYER_ID && ' Start here, with no solutions.'}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </section>
       </div>
     </div>
   )

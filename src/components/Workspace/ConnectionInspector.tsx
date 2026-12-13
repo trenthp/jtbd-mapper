@@ -8,14 +8,13 @@ import { updateConnection, deleteSelection } from '@/lib/commands'
 import { CONNECTION_TYPES, CONNECTION_STRENGTHS } from '@/lib/entityTypes'
 import { LayerConnectionWithEntities } from '@/lib/types'
 import { ConnectionType, ConnectionStrength } from '@prisma/client'
+import { LayerChip } from '@/components/Marketing/LayerChip'
+import { fieldClass as input, fieldLabel as label } from './chrome'
 
 interface ConnectionInspectorProps {
   connection: LayerConnectionWithEntities
   onNavigateToEntity: (entityId: string) => void
 }
-
-const input = 'w-full px-2.5 py-2 lg:py-1.5 text-sm text-gray-900 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white'
-const label = 'block text-xs font-medium text-gray-600 mb-1'
 
 const TYPE_HELP: Record<string, string> = {
   SUPPORTS: 'The source helps achieve the target.',
@@ -43,18 +42,18 @@ export function ConnectionInspector({ connection, onNavigateToEntity }: Connecti
   }
 
   const endpoint = (e: typeof from) => e ? (
-    <button onClick={() => onNavigateToEntity(e.id)} className="flex-1 min-w-0 text-left px-2 py-1.5 rounded-md border border-gray-200 hover:bg-gray-50">
-      <div className="text-sm text-gray-900 truncate">{e.title}</div>
-      <div className="text-xs text-gray-500">Layer {e.layer}</div>
+    <button onClick={() => onNavigateToEntity(e.id)} className="flex-1 min-w-0 text-left px-2 py-1.5 border-2 border-ink bg-white hover:bg-paper">
+      <div className="text-sm font-medium text-ink truncate">{e.title}</div>
+      <LayerChip layer={e.layer} className="mt-1" />
     </button>
-  ) : <div className="flex-1 text-sm text-gray-400">(missing)</div>
+  ) : <div className="flex-1 text-sm text-ink-faint">(missing)</div>
 
   return (
     <div className="space-y-5 p-4">
       <section>
         <div className="flex items-center gap-2">
           {endpoint(from)}
-          <ArrowRight className="h-4 w-4 text-gray-400 shrink-0" />
+          <ArrowRight className="h-4 w-4 text-ink shrink-0" aria-hidden="true" />
           {endpoint(to)}
         </div>
       </section>
@@ -65,17 +64,18 @@ export function ConnectionInspector({ connection, onNavigateToEntity }: Connecti
           <select value={connection.connectionType} onChange={e => save({ connectionType: e.target.value as ConnectionType })} className={input}>
             {CONNECTION_TYPES.map(t => <option key={t} value={t}>{t.toLowerCase().replace('_', ' ')}</option>)}
           </select>
-          <p className="text-xs text-gray-500 mt-1">{TYPE_HELP[connection.connectionType]}</p>
+          <p className="text-sm text-ink-soft mt-1">{TYPE_HELP[connection.connectionType]}</p>
         </div>
         <div>
           <label className={label}>Strength</label>
-          <div className="flex gap-1">
+          <div className="flex border-2 border-ink" role="group" aria-label="Strength">
             {CONNECTION_STRENGTHS.map(s => (
               <button
                 key={s}
                 onClick={() => save({ strength: s as ConnectionStrength })}
-                className={`flex-1 py-1.5 text-xs rounded-md border ${
-                  connection.strength === s ? 'bg-blue-600 text-white border-blue-600' : 'border-gray-200 text-gray-700 hover:bg-gray-50'
+                aria-pressed={connection.strength === s}
+                className={`flex-1 h-10 lg:h-9 text-sm font-medium not-first:border-l-2 border-ink ${
+                  connection.strength === s ? 'bg-ink text-paper' : 'bg-white text-ink hover:bg-paper'
                 }`}
               >
                 {s.charAt(0) + s.slice(1).toLowerCase()}
@@ -96,9 +96,9 @@ export function ConnectionInspector({ connection, onNavigateToEntity }: Connecti
         </div>
       </section>
 
-      <section className="pt-2 border-t border-gray-100">
-        <button onClick={handleDelete} className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm text-red-600 border border-red-200 rounded-md hover:bg-red-50">
-          <Trash2 className="h-4 w-4" /> Delete connection
+      <section className="pt-4 border-t-2 border-ink">
+        <button onClick={handleDelete} className="btn btn-danger h-11 lg:h-10 w-full px-3 text-sm">
+          <Trash2 className="h-4 w-4" aria-hidden="true" /> Delete connection
         </button>
       </section>
     </div>

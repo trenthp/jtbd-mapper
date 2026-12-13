@@ -1,10 +1,13 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useEntityStore } from '@/stores/entityStore'
-import { moveEntities, EntityMove } from '@/lib/commands'
-import { calculateSnapping, entityHeight, Point } from '@/lib/canvas/geometry'
-import { snapToGrid } from '../CanvasGrid'
-import { EntityWithRelations } from '@/lib/types'
+import { useDragStore } from '@/stores/dragStore'
+import { useConnectStore } from '@/stores/connectStore'
+import { moveEntities } from '@/lib/commands'
+import { Point } from '@/lib/canvas/geometry'
+import { DragGroup, dragGroup, dragMoves, dragOffset, snapDragPosition } from '@/lib/canvas/drag'
+import { createFrameThrottle } from '@/lib/canvas/frameThrottle'
+import { EntityWithRelations, SnapGuide } from '@/lib/types'
 
 interface Options {
   currentEntities: EntityWithRelations[]
@@ -13,117 +16,113 @@ interface Options {
   onAltDragStart: (entityId: string) => void
 }
 
+const guidesKey = (guides: SnapGuide[]) => guides.map(g => `${g.type}:${g.position}`).join('|')
+
 /**
  * Drag handling for entity nodes: group drag of the whole selection, grid and
  * alignment snapping, and a single undoable move on drop.
+ *
+ * Konva moves the card under the pointer itself; this hook snaps it in place
+ * and publishes the group's offset to the transient drag store (at most once
+ * per frame), which only the dragged cards and their connections read. The
+ * entity store is written once, on drop, through `moveEntities`.
+ *
+ * Every callback is stable (state is read at call time), so memoised cards
+ * aren't re-rendered by the drag wiring.
  */
 export function useEntityDrag({ currentEntities, editingEntityId, onAltDragStart }: Options) {
-  const [draggedEntityId, setDraggedEntityId] = useState<string | null>(null)
+  const group = useRef<DragGroup | null>(null)
   const altDuplicated = useRef(false)
-  // Offsets of every other selected entity relative to the dragged one
-  const groupOffsets = useRef<Map<string, Point>>(new Map())
-  // Start positions of every entity in the group, for undo
-  const startPositions = useRef<Map<string, Point>>(new Map())
 
-  const entities = useEntityStore(s => s.entities)
-  const updateEntity = useEntityStore(s => s.updateEntity)
-  const selectionState = useCanvasStore(s => s.selectionState)
-  const connectionMode = useCanvasStore(s => s.connectionMode)
-  const snappingState = useCanvasStore(s => s.snappingState)
-  const gridSettings = useCanvasStore(s => s.gridSettings)
-  const setSelectionState = useCanvasStore(s => s.setSelectionState)
-  const setDragState = useCanvasStore(s => s.setDragState)
-  const setSnappingState = useCanvasStore(s => s.setSnappingState)
+  // Latest values for the stable callbacks below
+  const latest = useRef({ currentEntities, editingEntityId, onAltDragStart })
+  useEffect(() => {
+    latest.current = { currentEntities, editingEntityId, onAltDragStart }
+  })
 
-  const snap = useCallback((entityId: string, position: Point) => {
-    let p = position
-    if (gridSettings.snapToGrid && gridSettings.isVisible) {
-      p = snapToGrid(p, gridSettings.gridSize)
+  const publish = useMemo(() => createFrameThrottle<{ offset: Point; guides: SnapGuide[] }>(({ offset, guides }) => {
+    useDragStore.getState().move(offset)
+    const canvas = useCanvasStore.getState()
+    if (guidesKey(canvas.snappingState.activeGuides) !== guidesKey(guides)) {
+      canvas.setSnappingState({ activeGuides: guides })
     }
-    if (snappingState.isEnabled) {
-      const others = currentEntities.filter(e => e.id !== entityId)
-      const dragged = currentEntities.find(e => e.id === entityId)
-      return calculateSnapping(p, others, snappingState.snapDistance, dragged ? entityHeight(dragged) : undefined)
-    }
-    return { snappedPosition: p, guides: [] }
-  }, [gridSettings, snappingState.isEnabled, snappingState.snapDistance, currentEntities])
+  }), [])
+  useEffect(() => () => publish.cancel(), [publish])
 
   const reset = useCallback(() => {
-    setDragState({ isDragging: false, entityId: undefined })
-    setSnappingState({ activeGuides: [], snapPosition: undefined })
-    setDraggedEntityId(null)
+    publish.cancel()
+    group.current = null
     altDuplicated.current = false
-    groupOffsets.current = new Map()
-    startPositions.current = new Map()
-  }, [setDragState, setSnappingState])
+    useDragStore.getState().end()
+    const canvas = useCanvasStore.getState()
+    canvas.setDragState({ isDragging: false, entityId: undefined })
+    if (canvas.snappingState.activeGuides.length > 0) {
+      canvas.setSnappingState({ activeGuides: [], snapPosition: undefined })
+    }
+  }, [publish])
+
+  const snap = useCallback((g: DragGroup, position: Point) => {
+    const lead = useEntityStore.getState().entities.get(g.leadId)
+    if (!lead) return { snappedPosition: position, guides: [] as SnapGuide[] }
+    const { gridSettings, snappingState } = useCanvasStore.getState()
+    return snapDragPosition(g, lead, position, {
+      grid: gridSettings.snapToGrid && gridSettings.isVisible ? gridSettings.gridSize : null,
+      alignDistance: snappingState.isEnabled ? snappingState.snapDistance : null,
+      others: latest.current.currentEntities,
+    })
+  }, [])
 
   const handleDragStart = useCallback((entityId: string): boolean => {
-    if (editingEntityId === entityId || connectionMode.isActive) return false
+    const canvas = useCanvasStore.getState()
+    if (latest.current.editingEntityId === entityId) return false
+    if (canvas.connectionMode.isActive || useConnectStore.getState().sourceId) return false
 
-    const dragged = entities.get(entityId)
-    if (!dragged) return false
+    const selected = canvas.selectionState.selectedEntities
+    const g = dragGroup(entityId, selected, useEntityStore.getState().entities)
+    if (!g) return false
 
     // Dragging an unselected entity selects only it
-    const selected = selectionState.selectedEntities.has(entityId)
-      ? selectionState.selectedEntities
-      : new Set([entityId])
-    if (!selectionState.selectedEntities.has(entityId)) {
-      setSelectionState({ selectedEntities: selected, selectedConnections: new Set() })
+    if (!selected.has(entityId)) {
+      canvas.setSelectionState({ selectedEntities: new Set([entityId]), selectedConnections: new Set() })
     }
 
-    const offsets = new Map<string, Point>()
-    const starts = new Map<string, Point>()
-    starts.set(entityId, { x: dragged.positionX, y: dragged.positionY })
-    selected.forEach(id => {
-      const e = entities.get(id)
-      if (e && id !== entityId) {
-        offsets.set(id, { x: e.positionX - dragged.positionX, y: e.positionY - dragged.positionY })
-        starts.set(id, { x: e.positionX, y: e.positionY })
-      }
-    })
-    groupOffsets.current = offsets
-    startPositions.current = starts
+    group.current = g
     altDuplicated.current = false
-
-    setDraggedEntityId(entityId)
-    setDragState({ isDragging: true, entityId, startPosition: { x: 0, y: 0 } })
+    useDragStore.getState().begin(g.ids)
+    canvas.setDragState({ isDragging: true, entityId, startPosition: { x: 0, y: 0 } })
     return true
-  }, [editingEntityId, connectionMode.isActive, entities, selectionState.selectedEntities, setSelectionState, setDragState])
+  }, [])
 
-  const handleDrag = useCallback((entityId: string, position: Point, altKey = false) => {
+  /** Returns where the dragged card should be drawn (snapped). */
+  const handleDrag = useCallback((entityId: string, position: Point, altKey = false): Point => {
+    const g = group.current
+    if (!g || g.leadId !== entityId) return position
+
     if (altKey && !altDuplicated.current) {
       altDuplicated.current = true
-      onAltDragStart(entityId)
+      latest.current.onAltDragStart(entityId)
     }
 
-    const { snappedPosition, guides } = snap(entityId, position)
-    setSnappingState({ activeGuides: guides, snapPosition: snappedPosition })
-
-    updateEntity(entityId, { positionX: snappedPosition.x, positionY: snappedPosition.y })
-    groupOffsets.current.forEach((offset, id) => {
-      updateEntity(id, { positionX: snappedPosition.x + offset.x, positionY: snappedPosition.y + offset.y })
-    })
-  }, [snap, setSnappingState, updateEntity, onAltDragStart])
+    const { snappedPosition, guides } = snap(g, position)
+    publish.push({ offset: dragOffset(g, snappedPosition), guides })
+    return snappedPosition
+  }, [snap, publish])
 
   const handleDragEnd = useCallback((entityId: string, position: Point) => {
-    if (editingEntityId === entityId) {
+    const g = group.current
+    if (!g || g.leadId !== entityId || latest.current.editingEntityId === entityId) {
       reset()
       return
     }
 
-    const { snappedPosition } = snap(entityId, position)
-    const moves: EntityMove[] = []
-    const from = startPositions.current.get(entityId)
-    if (from) moves.push({ id: entityId, from, to: snappedPosition })
-    groupOffsets.current.forEach((offset, id) => {
-      const start = startPositions.current.get(id)
-      if (start && entities.has(id)) {
-        moves.push({ id, from: start, to: { x: snappedPosition.x + offset.x, y: snappedPosition.y + offset.y } })
-      }
-    })
+    const { snappedPosition } = snap(g, position)
+    const entities = useEntityStore.getState().entities
+    const moves = dragMoves(g, dragOffset(g, snappedPosition)).filter(m => entities.has(m.id))
+    // Writes the new positions to the store synchronously, then persists;
+    // clearing the drag offset in the same tick means one render, no jump.
     moveEntities(moves).catch(error => console.error('Failed to save entity positions:', error))
     reset()
-  }, [editingEntityId, snap, entities, reset])
+  }, [snap, reset])
 
-  return { draggedEntityId, handleDragStart, handleDrag, handleDragEnd }
+  return { handleDragStart, handleDrag, handleDragEnd }
 }

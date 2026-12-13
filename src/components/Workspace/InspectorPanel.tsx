@@ -8,6 +8,7 @@ import { typeDef } from '@/lib/entityTypes'
 import { EntityInspector } from './EntityInspector'
 import { ConnectionInspector } from './ConnectionInspector'
 import { ReviewPanel } from '@/components/Projects/ReviewPanel'
+import { FlagCount } from './chrome'
 
 interface InspectorPanelProps {
   onNavigateToEntity: (entityId: string) => void
@@ -35,7 +36,7 @@ export function InspectorPanel({ onNavigateToEntity, onClose }: InspectorPanelPr
   let body: React.ReactNode
   if (entity) {
     const def = typeDef(entity.type)
-    title = <span className="inline-flex items-center gap-1.5"><def.icon className={`h-4 w-4 ${def.color}`} />{def.name}</span>
+    title = <span className="inline-flex items-center gap-1.5"><def.icon className="h-4 w-4" aria-hidden="true" />{def.name}</span>
     body = <EntityInspector key={entity.id} entity={entity} onNavigateToEntity={onNavigateToEntity} />
   } else if (connection) {
     title = 'Connection'
@@ -44,28 +45,28 @@ export function InspectorPanel({ onNavigateToEntity, onClose }: InspectorPanelPr
     title = `${entityIds.length + connectionIds.length} selected`
     body = (
       <div className="p-4 space-y-3">
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-ink-soft">
           {entityIds.length} {entityIds.length === 1 ? 'entity' : 'entities'}
           {connectionIds.length > 0 && <> and {connectionIds.length} {connectionIds.length === 1 ? 'connection' : 'connections'}</>}.
         </p>
         <button
           onClick={async () => { if (window.confirm('Delete the selection?')) { await deleteSelection(entityIds, connectionIds); clearSelection() } }}
-          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm text-red-600 border border-red-200 rounded-md hover:bg-red-50"
+          className="btn btn-danger h-11 lg:h-10 w-full px-3 text-sm"
         >
-          <Trash2 className="h-4 w-4" /> Delete selection
+          <Trash2 className="h-4 w-4" aria-hidden="true" /> Delete selection
         </button>
       </div>
     )
   } else {
-    title = <>Review {flaggedCount > 0 && <span className="ml-1 text-xs bg-amber-500 text-white px-1.5 rounded-full">{flaggedCount}</span>}</>
+    title = <span className="inline-flex items-center gap-2">Review {flaggedCount > 0 && <FlagCount count={flaggedCount} />}</span>
     body = <ReviewPanel onNavigateToEntity={onNavigateToEntity} />
   }
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between px-4 h-12 border-b border-gray-200 shrink-0">
-        <h2 className="text-sm font-semibold text-gray-900">{title}</h2>
-        <button onClick={onClose} className="p-2 -mr-2 text-gray-500 hover:bg-gray-100 rounded-md" aria-label="Close inspector">
+      <div className="flex items-center justify-between gap-2 pl-4 h-12 border-b-2 border-ink shrink-0">
+        <h2 className="text-sm font-bold text-ink">{title}</h2>
+        <button onClick={onClose} className="inline-flex items-center justify-center self-stretch w-12 shrink-0 border-l-2 border-ink text-ink hover:bg-ink hover:text-paper" aria-label="Close inspector">
           <X className="h-5 w-5" />
         </button>
       </div>

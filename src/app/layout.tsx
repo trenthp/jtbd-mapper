@@ -1,26 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Geist, Geist_Mono } from "next/font/google";
+import { Archivo, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import { SITE_TAGLINE } from "@/components/Marketing/brand";
 
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
-  subsets: ["latin"],
-  axes: ["SOFT", "opsz"],
-  style: ["normal", "italic"],
-});
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Archivo for display and body (variable: 400/500/700/900 are all used),
+// JetBrains Mono for labels, numbers, shortcuts and metadata.
+const archivo = Archivo({
+  variable: "--font-archivo",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
   subsets: ["latin"],
 });
 
 const SITE_DESCRIPTION =
-  "Throughline is a whiteboard of stickies stacked into four layers of context — jobs, specs, interactions and interface — so you can trace how a user need becomes a working UI, and see what a change upstream affects downstream.";
+  "Throughline is a planning board for product work. User jobs and business objectives form a protected foundation; every spec, interaction and screen above it traces back down, so a change to the foundation shows exactly what it affects.";
 
 function siteUrl() {
   if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
@@ -31,7 +27,7 @@ function siteUrl() {
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: {
-    default: "Throughline — Trace every idea from need to interface",
+    default: `Throughline — ${SITE_TAGLINE}`,
     template: "%s · Throughline",
   },
   description: SITE_DESCRIPTION,
@@ -39,13 +35,13 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Throughline",
-    title: "Throughline — Trace every idea from need to interface",
+    title: `Throughline — ${SITE_TAGLINE}`,
     description: SITE_DESCRIPTION,
     url: "/",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Throughline — Trace every idea from need to interface",
+    title: `Throughline — ${SITE_TAGLINE}`,
     description: SITE_DESCRIPTION,
   },
 };
@@ -58,7 +54,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  themeColor: "#f7f4ee",
+  themeColor: "#f1efea",
 };
 
 export default function RootLayout({
@@ -67,7 +63,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${geistSans.variable} ${geistMono.variable}`}>
+    <html lang="en" className={`${archivo.variable} ${jetbrainsMono.variable}`}>
       <body className="antialiased">
         {children}
       </body>

@@ -1,29 +1,52 @@
 @import "tailwindcss";
 
-/* Brand tokens. The four layer accents are tuned versions of the blue / green /
-   purple / orange tones the canvas uses for layers 1-4 (see LayerDef.tone). */
+/* ---------- Brand: Direction A, "Slab" ----------
+   Paper ground, ink type and 2px ink edges, white surfaces, square corners,
+   no shadows, gradients or blur. Layer colours are solid blocks: l1 orange is
+   the foundation, l4 blue the interface; stacks draw l4 at the top and l1 at
+   the bottom (see LayerDef.tone and TONE in components/Marketing/brand.ts). */
+
 @theme inline {
-  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 @theme {
-  --color-paper: #f7f4ee;
-  --color-paper-deep: #efeadf;
-  --color-ink: #16161d;
-  --color-ink-soft: #4b4b57;
-  --color-ink-faint: #7a7a86;
-  --color-rule: #ddd6c7;
-  --color-l1: #2f6bd8;
-  --color-l2: #17936a;
-  --color-l3: #7a4fd6;
-  --color-l4: #e2702a;
-  --color-flag: #d9961a;
+  --color-paper: #f1efea;
+  --color-paper-deep: #e5e2da;
+  --color-ink: #0b0b0b;
+  /* secondary text: 10.6:1 on paper, 11.6:1 on white */
+  --color-ink-soft: #3a3a3a;
+  /* tertiary text: 6.2:1 on paper, 7:1 on white */
+  --color-ink-faint: #595959;
+  /* 1px hairlines inside panels; never text */
+  --color-rule: #c4bfb4;
+  --color-l1: #ff6b1a;
+  --color-l2: #9466ff;
+  --color-l3: #17a85a;
+  --color-l4: #2450e6;
+  /* review flag: flat yellow, always with ink text or an ink edge */
+  --color-flag: #ffd400;
+  /* destructive actions: 5.9:1 on white */
+  --color-danger: #c81e1e;
+
+  /* Square corners everywhere. rounded-full (dots, avatars) is unaffected. */
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+  --radius-4xl: 0;
 }
 
 html, body {
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: var(--color-paper);
+  -webkit-font-smoothing: antialiased;
   overflow: hidden;
   margin: 0;
   padding: 0;
@@ -40,6 +63,17 @@ html:has(.page-scroll) body {
   overscroll-behavior: auto;
 }
 
+/* Visible focus everywhere: a 2px ink outline, offset from the element. */
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--color-flag);
+  color: var(--color-ink);
+}
+
 /* Konva's container must not let the browser pan/zoom the page on touch */
 .konvajs-content {
   touch-action: none;
@@ -49,69 +83,140 @@ html:has(.page-scroll) body {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* ---------- Shared pieces ---------- */
+
+/* Mono metadata label: uppercase, tracked, 11px. */
+@utility mono-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Buttons. `btn` is the shape; pair it with a colour (btn-primary,
+   btn-secondary, btn-danger, btn-danger-solid) and size it at the call site (h-11 px-4 …). */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-width: 2px;
+  border-style: solid;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 100ms, color 100ms;
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+@utility btn-primary {
+  border-color: var(--color-ink);
+  background-color: var(--color-ink);
+  color: var(--color-paper);
+  &:hover:not(:disabled) {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+}
+
+@utility btn-secondary {
+  border-color: var(--color-ink);
+  background-color: #fff;
+  color: var(--color-ink);
+  &:hover:not(:disabled) {
+    background-color: var(--color-ink);
+    color: var(--color-paper);
+  }
+}
+
+@utility btn-danger {
+  background-color: #fff;
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+  &:hover:not(:disabled) {
+    background-color: var(--color-danger);
+    color: #fff;
+  }
+}
+
+@utility btn-danger-solid {
+  border-color: var(--color-danger);
+  background-color: var(--color-danger);
+  color: #fff;
+  &:hover:not(:disabled) {
+    background-color: #fff;
+    color: var(--color-danger);
+  }
+}
+
+/* Text inputs, selects and textareas: white, 2px ink edge, thicker on focus. */
+@utility field {
+  display: block;
+  width: 100%;
+  background-color: #fff;
+  color: var(--color-ink);
+  border: 2px solid var(--color-ink);
+  border-radius: 0;
+  &::placeholder {
+    color: var(--color-ink-faint);
+  }
+  &:focus {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 0;
+  }
+}
+
 /* ---------- Marketing site ---------- */
 
 .site-root {
   font-family: var(--font-sans);
-  font-feature-settings: "ss01", "cv11";
-  -webkit-font-smoothing: antialiased;
 }
 
-.font-display {
-  font-variation-settings: "SOFT" 50;
-}
-
-/* Whiteboard dot grid, faded out towards the edges */
-.dot-grid {
-  background-image: radial-gradient(circle at 1px 1px, rgb(22 22 29 / 0.13) 1px, transparent 0);
-  background-size: 22px 22px;
-  mask-image: radial-gradient(ellipse 75% 70% at 60% 45%, #000 35%, transparent 100%);
-}
-
-.dot-grid-static {
-  background-image: radial-gradient(circle at 1px 1px, rgb(22 22 29 / 0.1) 1px, transparent 0);
+/* Square grid for illustration frames */
+.grid-paper {
+  background-color: var(--color-paper);
+  background-image:
+    linear-gradient(to right, rgb(11 11 11 / 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(11 11 11 / 0.08) 1px, transparent 1px);
   background-size: 16px 16px;
 }
 
-/* Hero layer stack: a change at the top ripples down the thread, plane by
-   plane, and flags the screen at the bottom. One 7s cycle. */
-.tl-stack .tl-plane-fill {
-  animation: tl-plane 7s ease-in-out infinite both;
-}
+/* Hero layer stack: a change to the foundation travels up the thread, plane
+   by plane, and flags the screen at the top. One 7s cycle. */
 .tl-stack .tl-pulse {
-  stroke-dasharray: 14 100;
-  stroke-dashoffset: 14;
+  stroke-dasharray: 16 100;
+  stroke-dashoffset: 16;
   animation: tl-pulse 7s linear infinite both;
 }
 .tl-stack .tl-flag {
   opacity: 0;
-  animation: tl-flag 7s ease-out infinite both;
+  animation: tl-flag 7s steps(1, end) infinite both;
 }
 .tl-stack .tl-source {
-  animation: tl-source 7s ease-out infinite both;
+  animation: tl-source 7s steps(1, end) infinite both;
 }
 
-@keyframes tl-plane {
-  0%, 22%, 100% { fill-opacity: var(--tl-base, 0.1); }
-  8% { fill-opacity: var(--tl-peak, 0.24); }
-}
 @keyframes tl-pulse {
-  0% { stroke-dashoffset: 14; }
+  0% { stroke-dashoffset: 16; }
   14%, 100% { stroke-dashoffset: -100; }
 }
 @keyframes tl-flag {
-  0%, 52% { opacity: 0; }
-  58%, 88% { opacity: 1; }
+  0%, 54% { opacity: 0; }
+  56%, 92% { opacity: 1; }
   100% { opacity: 0; }
 }
 @keyframes tl-source {
-  0% { stroke-width: 1; stroke-opacity: 0.5; }
-  4% { stroke-width: 3; stroke-opacity: 1; }
-  20%, 100% { stroke-width: 1; stroke-opacity: 0.5; }
+  0% { fill: var(--color-flag); }
+  14%, 100% { fill: #fff; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tl-stack .tl-plane-fill,
   .tl-stack .tl-pulse,
   .tl-stack .tl-source,
   .tl-stack .tl-flag {

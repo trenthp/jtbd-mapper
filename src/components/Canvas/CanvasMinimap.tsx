@@ -6,6 +6,7 @@ import { Stage, Layer, Rect, Circle } from 'react-konva'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useEntityStore } from '@/stores/entityStore'
 import { ENTITY_WIDTH, entityCenter, entityHeight } from '@/lib/canvas/geometry'
+import { INK, PAPER, layerColor } from './palette'
 
 interface CanvasMinimapProps {
   width?: number
@@ -22,11 +23,11 @@ export function CanvasMinimap({
   canvasHeight,
   onViewportChange
 }: CanvasMinimapProps) {
-  const { viewport } = useCanvasStore()
-  const { entities } = useEntityStore()
+  const viewport = useCanvasStore(s => s.viewport)
+  const entities = useEntityStore(s => s.entities)
 
   // Calculate minimap scale and bounds
-  const entitiesArray = Array.from(entities.values())
+  const entitiesArray = useMemo(() => Array.from(entities.values()), [entities])
   const { minX, minY, minimapScale } = useMemo(() => {
     if (entitiesArray.length === 0) {
       return {
@@ -85,26 +86,9 @@ export function CanvasMinimap({
     onViewportChange(newViewportX, newViewportY)
   }
 
-  // Get entity color based on type
-  const getEntityColor = (type: string): string => {
-    switch (type) {
-      case 'user_job': return '#3b82f6'
-      case 'business_objective': return '#f59e0b'
-      case 'secondary_consideration': return '#8b5cf6'
-      case 'functional_spec': return '#10b981'
-      case 'content_requirement': return '#ec4899'
-      case 'system_requirement': return '#06b6d4'
-      case 'interaction_spec': return '#f97316'
-      case 'information_architecture': return '#0ea5e9'
-      case 'interface_element': return '#059669'
-      case 'navigation_design': return '#c026d3'
-      default: return '#6b7280'
-    }
-  }
-
   return (
-    <div className="absolute top-4 right-4 bg-white border-2 border-gray-300 rounded-lg shadow-lg overflow-hidden">
-      <div className="bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700 border-b">
+    <div className="absolute top-4 right-4 bg-white border-2 border-ink overflow-hidden">
+      <div className="mono-label px-2 py-1 text-ink border-b-2 border-ink">
         Navigation
       </div>
       <Stage
@@ -120,7 +104,7 @@ export function CanvasMinimap({
             y={0}
             width={width}
             height={height}
-            fill="#f9fafb"
+            fill={PAPER}
           />
 
           {/* Entities as small dots */}
@@ -130,8 +114,7 @@ export function CanvasMinimap({
               x={(entityCenter(entity).x - minX) * minimapScale}
               y={(entityCenter(entity).y - minY) * minimapScale}
               radius={2}
-              fill={getEntityColor(entity.type)}
-              opacity={0.8}
+              fill={layerColor(entity.layer)}
             />
           ))}
 
@@ -141,8 +124,8 @@ export function CanvasMinimap({
             y={Math.max(0, Math.min(height - viewportRect.height, viewportRect.y))}
             width={Math.min(width, viewportRect.width)}
             height={Math.min(height, viewportRect.height)}
-            fill="rgba(37, 99, 235, 0.2)"
-            stroke="#2563eb"
+            fill="rgba(11, 11, 11, 0.06)"
+            stroke={INK}
             strokeWidth={1}
             dash={[3, 3]}
           />
