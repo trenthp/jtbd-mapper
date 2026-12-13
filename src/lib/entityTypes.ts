@@ -11,16 +11,32 @@ export interface LayerDef {
   name: string
   short: string
   blurb: string
-  /** Tailwind colour family used for the segmented control and outline accents */
+  /** Brand colour of the layer. Hex values and class names live in TONE
+   *  (components/Marketing/brand.ts), mirrored by --color-l1..l4. */
   tone: 'blue' | 'green' | 'purple' | 'orange'
 }
 
+/** Layers in id order, foundation first. Stacked depictions show them the
+ *  other way up (see LAYERS_TOP_DOWN): layer 4 at the top, layer 1 at the
+ *  bottom, because everything above the foundation is built on it. */
 export const LAYERS: LayerDef[] = [
-  { id: 1, name: 'Jobs & Objectives', short: 'Jobs', blurb: 'User jobs, business objectives, and secondary considerations', tone: 'blue' },
-  { id: 2, name: 'Specifications', short: 'Specs', blurb: 'Functional specs, content requirements, and system needs', tone: 'green' },
-  { id: 3, name: 'Interactions', short: 'Flows', blurb: 'Interaction flows and information architecture', tone: 'purple' },
-  { id: 4, name: 'Interface Design', short: 'UI', blurb: 'Screens and components that deliver each interaction', tone: 'orange' },
+  { id: 1, name: 'Jobs & Objectives', short: 'Jobs', blurb: 'User jobs, business objectives, and secondary considerations', tone: 'orange' },
+  { id: 2, name: 'Specifications', short: 'Specs', blurb: 'Functional specs, content requirements, and system needs', tone: 'purple' },
+  { id: 3, name: 'Interactions', short: 'Flows', blurb: 'Interaction flows and information architecture', tone: 'green' },
+  { id: 4, name: 'Interface Design', short: 'UI', blurb: 'Screens and components that deliver each interaction', tone: 'blue' },
 ]
+
+/** Layer 1 is the protected foundation: what must stay true, with no
+ *  solutions in it. Every layer above it traces back down to it. */
+export const FOUNDATION_LAYER_ID = 1
+
+/** Layers as a stack is drawn, top to bottom: 4 first, the foundation last. */
+export const LAYERS_TOP_DOWN: LayerDef[] = [...LAYERS].reverse()
+
+/** Short label for a layer in a stack: "Foundation" for layer 1, else its name. */
+export function stackLabel(layer: LayerDef): string {
+  return layer.id === FOUNDATION_LAYER_ID ? 'Foundation' : layer.name
+}
 
 export function layerDef(id: number): LayerDef {
   return LAYERS.find(l => l.id === id) ?? LAYERS[0]

@@ -13,7 +13,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
     <div className="page-scroll site-root flex min-h-dvh flex-col overflow-x-clip bg-paper text-ink">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:text-paper"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:border-2 focus:border-ink focus:bg-flag focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-ink"
       >
         Skip to content
       </a>

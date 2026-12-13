@@ -57,7 +57,9 @@ export function UserMenu({ user: userProp, className }: { user?: UserMenuUser | 
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Account: ${label}`}
-        className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-zinc-200 text-xs font-medium text-zinc-700 ring-offset-2 hover:ring-2 hover:ring-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+        className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden border-2 border-ink font-mono text-xs font-medium transition-colors ${
+          open ? 'bg-ink text-paper' : 'bg-white text-ink hover:bg-ink hover:text-paper'
+        }`}
       >
         <Avatar user={user} />
       </button>
@@ -65,17 +67,17 @@ export function UserMenu({ user: userProp, className }: { user?: UserMenuUser | 
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-50 mt-2 w-64 max-w-[calc(100vw-1rem)] rounded-lg border border-zinc-200 bg-white py-1 shadow-lg"
+          className="absolute right-0 z-50 mt-1 w-64 max-w-[calc(100vw-1rem)] border-2 border-ink bg-white"
         >
-          <div className="border-b border-zinc-100 px-3 py-2">
-            {user.name && <p className="truncate text-sm font-medium text-zinc-900">{user.name}</p>}
-            {user.email && <p className="truncate text-xs text-zinc-500">{user.email}</p>}
+          <div className="border-b-2 border-ink px-3 py-2.5">
+            {user.name && <p className="truncate text-sm font-bold text-ink">{user.name}</p>}
+            {user.email && <p className="truncate font-mono text-xs text-ink-soft">{user.email}</p>}
           </div>
           <form action={signOutAction}>
             <button
               type="submit"
               role="menuitem"
-              className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-zinc-700 hover:bg-zinc-50 focus:bg-zinc-50 focus:outline-none"
+              className="flex h-11 w-full items-center gap-2 px-3 text-left text-sm font-medium text-ink hover:bg-ink hover:text-paper focus-visible:bg-ink focus-visible:text-paper focus-visible:outline-offset-[-4px] focus-visible:outline-paper"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
               Sign out

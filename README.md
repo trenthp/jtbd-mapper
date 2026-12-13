@@ -1,17 +1,19 @@
 # Throughline
 
-*Trace every idea from need to interface.*
+*Plan products from the foundation up.*
 
-Throughline is a whiteboard of stickies organised into four stacked layers of context, with typed connections between layers so you can trace a user need or business objective all the way down to the interface that serves it. The public site (`/`) explains the idea; signed-in users build their own maps under `/projects`.
+Throughline is a product planning board of cards in four stacked layers. Layer 1, Jobs & Objectives, is the protected foundation: what must stay true, with no solutions in it. The layers above it are decisions made to serve that foundation, and typed connections trace each one back down to it. The public site (`/`) explains the idea; signed-in users build their own maps under `/projects`.
 
 ## Layers
 
-| Layer | Name | Contains |
-|---|---|---|
-| 1 | Jobs & Objectives | User jobs, business objectives, secondary considerations |
-| 2 | Specifications | Functional specs, content requirements, system needs |
-| 3 | Interactions | Interaction flows and information architecture |
-| 4 | Interface Design | Screens and components that deliver each interaction |
+| Layer | Name | Colour | Contains |
+|---|---|---|---|
+| 4 | Interface Design | blue | Screens and components that deliver each interaction |
+| 3 | Interactions | green | Interaction flows and information architecture |
+| 2 | Specifications | purple | Functional specs, content requirements, system needs |
+| 1 | Jobs & Objectives (foundation) | orange | User jobs, business objectives, secondary considerations |
+
+Every stacked depiction (layer nav, landing visuals, logo) shows layer 4 at the top and the foundation at the bottom.
 
 Entities live on one layer. Connections (`SUPPORTS`, `DERIVES_FROM`, `CONFLICTS_WITH`, `INFORMS`) may link entities on the same or an adjacent layer. The canvas shows the current layer in full with every other layer ghosted behind it, fading with distance (nearer layers draw over farther ones).
 
@@ -43,7 +45,7 @@ npm test                    # vitest: pure geometry, card layout, impact-analysi
 ## Workspace layout
 
 - **Top bar** — back, project name (click to rename), undo/redo, zoom, Review badge, a `⋯` menu (rename, export JSON, delete project), and the account menu (sign out).
-- **Layer nav** (floating, top-left of the canvas) — shows the current layer; the layers icon expands it into a vertical list of all four with entity/flag counts, plus an eye toggle for the ghosted other layers. The outline toggle sits directly beneath it.
+- **Layer nav** (floating, top-left of the canvas) — shows the current layer; the layers icon expands it into a stack of all four (layer 4 at the top, the foundation at the bottom) with entity/flag counts, plus an eye toggle for the ghosted other layers. The outline toggle sits directly beneath it.
 - **Tool strip** (floating, bottom-centre) — Select (V), Pan (H), Connect (C), Add (creates the layer's default type; the chevron picks another), snap-to-grid, zoom to fit. While connecting, a status pill above it says what to do next, and after a connection is made a short "Connected A → B" notice offers Undo.
 - **Outline** (left) — searchable list of the current layer's entities grouped by type; searching spans all layers.
 - **Inspector** (right) — the selected entity (all fields, connections, review state, what depends on it), the selected connection (type, strength, rationale), or the review queue when nothing is selected. It opens only on request — a card's `⋯` details button (shown on hover/selection, always on touch), the Review badge, the outline, or double-clicking a connection — and then follows the selection; closing it keeps the selection.

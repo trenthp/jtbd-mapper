@@ -1,21 +1,20 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, ArrowDownRight, ArrowLeft, ArrowRight, Check, Plus, Trash2, X } from 'lucide-react'
+import { ArrowDownRight, ArrowLeft, ArrowRight, Check, Plus, Trash2, X } from 'lucide-react'
 import { useEntityStore } from '@/stores/entityStore'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { updateEntity, deleteSelection, markReviewed } from '@/lib/commands'
 import { downstreamOf } from '@/lib/impact'
 import { typeDef, typesForLayer, ENTITY_STATUSES, FieldDef, formatTypeName, STICKY } from '@/lib/entityTypes'
 import { EntityWithRelations } from '@/lib/types'
+import { LayerChip } from '@/components/Marketing/LayerChip'
+import { FlagMark, fieldClass as input, fieldLabel as label, sectionHeading } from './chrome'
 
 interface EntityInspectorProps {
   entity: EntityWithRelations
   onNavigateToEntity: (entityId: string) => void
 }
-
-const input = 'w-full px-2.5 py-2 lg:py-1.5 text-sm text-gray-900 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white'
-const label = 'block text-xs font-medium text-gray-600 mb-1'
 
 /** A text-ish field that commits on blur (or Enter for single-line) and reverts on Escape. */
 function CommitField({
@@ -139,21 +138,21 @@ export function EntityInspector({ entity, onNavigateToEntity }: EntityInspectorP
   return (
     <div className="space-y-5 p-4">
       {status && (
-        <div className="border border-amber-200 bg-amber-50 rounded-lg p-3">
+        <div className="border-2 border-ink bg-flag p-3">
           <div className="flex items-start gap-2">
-            <AlertTriangle className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
-            <div className="text-xs text-amber-900 flex-1">
+            <FlagMark className="mt-0.5 bg-white" />
+            <div className="text-sm text-ink flex-1">
               {trigger
-                ? <>Upstream <button className="font-semibold underline" onClick={() => onNavigateToEntity(trigger.id)}>{trigger.title}</button> changed. Check this still holds.</>
+                ? <><button className="font-bold underline underline-offset-2" onClick={() => onNavigateToEntity(trigger.id)}>{trigger.title}</button> changed, and this is built on it. Check it still holds.</>
                 : status.reason.replace(/^"(.*)" was deleted$/, 'Connected "$1" was deleted. Check this still holds.')}
             </div>
           </div>
           <button
             onClick={async () => { setBusy(true); try { await markReviewed(entity.id) } finally { setBusy(false) } }}
             disabled={busy}
-            className="mt-2 w-full inline-flex items-center justify-center gap-1 text-xs px-2 py-2 rounded bg-amber-600 text-white hover:bg-amber-700 disabled:opacity-50"
+            className="btn btn-primary mt-3 h-10 w-full px-3 text-sm"
           >
-            <Check className="h-3.5 w-3.5" /> Mark reviewed
+            <Check className="h-4 w-4" aria-hidden="true" /> Mark reviewed
           </button>
         </div>
       )}
@@ -197,8 +196,8 @@ export function EntityInspector({ entity, onNavigateToEntity }: EntityInspectorP
 
       {def.fields.length > 0 && (
         <section className="space-y-3">
-          <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-1.5">
-            <def.icon className={`h-3.5 w-3.5 ${def.color}`} /> {def.name} details
+          <h3 className={sectionHeading}>
+            <def.icon className="h-3.5 w-3.5" aria-hidden="true" /> {def.name} details
           </h3>
           {shownFields.map(f => (
             <div key={f.key}>
@@ -206,7 +205,7 @@ export function EntityInspector({ entity, onNavigateToEntity }: EntityInspectorP
                 <label className={label}>{f.label}</label>
                 <button
                   onClick={() => removeField(f.key)}
-                  className="-mt-1 p-1 rounded text-gray-400 hover:text-gray-700 hover:bg-gray-100"
+                  className="-mt-1 p-1 text-ink-soft hover:bg-ink hover:text-paper"
                   title={`Remove ${f.label.toLowerCase()}`}
                   aria-label={`Remove ${f.label}`}
                 >
@@ -222,9 +221,9 @@ export function EntityInspector({ entity, onNavigateToEntity }: EntityInspectorP
                 <button
                   key={f.key}
                   onClick={() => setAdded(s => new Set(s).add(f.key))}
-                  className="inline-flex items-center gap-1 px-2 py-1 text-xs text-gray-600 border border-dashed border-gray-300 rounded-full hover:bg-gray-50 hover:text-gray-900"
+                  className="inline-flex items-center gap-1 h-8 px-2 text-xs font-medium text-ink border-2 border-dashed border-ink hover:border-solid hover:bg-ink hover:text-paper"
                 >
-                  <Plus className="h-3 w-3" /> {f.label}
+                  <Plus className="h-3 w-3" aria-hidden="true" /> {f.label}
                 </button>
               ))}
             </div>
@@ -232,22 +231,22 @@ export function EntityInspector({ entity, onNavigateToEntity }: EntityInspectorP
         </section>
       )}
       {entity.type === STICKY.type && layerTypes.length > 0 && (
-        <p className="text-xs text-gray-500">Choose a type above to add its fields.</p>
+        <p className="text-sm text-ink-soft">Choose a type above to add its fields.</p>
       )}
 
       <section>
-        <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
-          Connections <span className="text-gray-400 normal-case font-normal">({links.length})</span>
+        <h3 className={`${sectionHeading} mb-2`}>
+          Connections <span className="tabular-nums">({links.length})</span>
         </h3>
         {links.length === 0 ? (
-          <p className="text-xs text-gray-500">Not connected yet. Use the Connect tool and tap two entities.</p>
+          <p className="text-sm text-ink-soft">Not connected yet. Use the Connect tool and tap two entities.</p>
         ) : (
           <ul className="space-y-1">
             {links.map(({ c, outgoing, other }) => (
               <li key={c.id} className="flex items-center gap-1 text-sm">
                 <button
                   onClick={() => selectConnection(c.id, false)}
-                  className="shrink-0 inline-flex items-center gap-1 px-1.5 py-1 rounded text-xs text-gray-600 hover:bg-gray-100"
+                  className="shrink-0 inline-flex items-center gap-1 px-1.5 py-1 font-mono text-[11px] uppercase tracking-[0.06em] text-ink-soft hover:bg-ink hover:text-paper"
                   title="Edit connection"
                 >
                   {outgoing ? <ArrowRight className="h-3.5 w-3.5" /> : <ArrowLeft className="h-3.5 w-3.5" />}
@@ -255,10 +254,10 @@ export function EntityInspector({ entity, onNavigateToEntity }: EntityInspectorP
                 </button>
                 <button
                   onClick={() => other && onNavigateToEntity(other.id)}
-                  className="flex-1 min-w-0 text-left truncate px-1.5 py-1 rounded hover:bg-gray-50 text-gray-800"
+                  className="flex-1 min-w-0 flex items-center gap-1.5 text-left px-1.5 py-1 hover:bg-paper text-ink"
                 >
-                  {other?.title ?? '(missing)'}
-                  {other && <span className="ml-1 text-xs text-gray-400">L{other.layer}</span>}
+                  <span className="truncate flex-1">{other?.title ?? '(missing)'}</span>
+                  {other && <LayerChip layer={other.layer} />}
                 </button>
               </li>
             ))}
@@ -268,15 +267,15 @@ export function EntityInspector({ entity, onNavigateToEntity }: EntityInspectorP
 
       {downstream.length > 0 && (
         <section>
-          <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Depends on this</h3>
-          <p className="text-xs text-gray-500 mb-2">Changing this flags {downstream.length} {downstream.length === 1 ? 'entity' : 'entities'}:</p>
+          <h3 className={`${sectionHeading} mb-1`}>Built on this</h3>
+          <p className="text-sm text-ink-soft mb-2">Changing this flags {downstream.length} {downstream.length === 1 ? 'entity' : 'entities'}:</p>
           <ul className="space-y-0.5">
             {downstream.map(e => (
               <li key={e.id}>
-                <button onClick={() => onNavigateToEntity(e.id)} className="w-full flex items-center gap-2 text-left text-sm px-1.5 py-1 rounded hover:bg-gray-50">
-                  <ArrowDownRight className="h-3.5 w-3.5 text-gray-400 shrink-0" />
+                <button onClick={() => onNavigateToEntity(e.id)} className="w-full flex items-center gap-2 text-left text-sm px-1.5 py-1 hover:bg-paper">
+                  <ArrowDownRight className="h-3.5 w-3.5 text-ink-soft shrink-0" aria-hidden="true" />
                   <span className="truncate flex-1">{e.title}</span>
-                  <span className="text-xs text-gray-400">L{e.layer}</span>
+                  <LayerChip layer={e.layer} />
                 </button>
               </li>
             ))}
@@ -284,13 +283,13 @@ export function EntityInspector({ entity, onNavigateToEntity }: EntityInspectorP
         </section>
       )}
 
-      <section className="pt-2 border-t border-gray-100">
+      <section className="pt-4 border-t-2 border-ink">
         <button
           onClick={handleDelete}
           disabled={busy}
-          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm text-red-600 border border-red-200 rounded-md hover:bg-red-50 disabled:opacity-50"
+          className="btn btn-danger h-11 lg:h-10 w-full px-3 text-sm"
         >
-          <Trash2 className="h-4 w-4" /> Delete entity
+          <Trash2 className="h-4 w-4" aria-hidden="true" /> Delete entity
         </button>
       </section>
     </div>
