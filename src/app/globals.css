@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
-/* Brand tokens. The four layer accents are tuned versions of the blue / green /
-   purple / orange tones the canvas uses for layers 1-4 (see LayerDef.tone). */
+/* Brand tokens. l1-l4 are the layer colours (see LayerDef.tone and TONE in
+   components/Marketing/brand.ts): l1 orange is the foundation, l4 blue the
+   interface. Stacks draw l4 at the top and l1 at the bottom. */
 @theme inline {
   --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
@@ -15,10 +16,10 @@
   --color-ink-soft: #4b4b57;
   --color-ink-faint: #7a7a86;
   --color-rule: #ddd6c7;
-  --color-l1: #2f6bd8;
-  --color-l2: #17936a;
-  --color-l3: #7a4fd6;
-  --color-l4: #e2702a;
+  --color-l1: #ff6b1a;
+  --color-l2: #9466ff;
+  --color-l3: #17a85a;
+  --color-l4: #2450e6;
   --color-flag: #d9961a;
 }
 

@@ -2,16 +2,16 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Layers, PanelLeft, Eye, EyeOff, Check } from 'lucide-react'
-import { LAYERS, LayerDef } from '@/lib/entityTypes'
+import { LAYERS, LAYERS_TOP_DOWN, LayerDef } from '@/lib/entityTypes'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useEntityStore } from '@/stores/entityStore'
 import { useUIStore } from '@/stores/uiStore'
 
 const TONES: Record<LayerDef['tone'], { dot: string; active: string }> = {
-  blue: { dot: 'bg-blue-500', active: 'bg-blue-50 text-blue-900' },
-  green: { dot: 'bg-green-500', active: 'bg-green-50 text-green-900' },
-  purple: { dot: 'bg-purple-500', active: 'bg-purple-50 text-purple-900' },
-  orange: { dot: 'bg-orange-500', active: 'bg-orange-50 text-orange-900' },
+  orange: { dot: 'bg-l1', active: 'bg-l1/10 text-ink' },
+  purple: { dot: 'bg-l2', active: 'bg-l2/10 text-ink' },
+  green: { dot: 'bg-l3', active: 'bg-l3/10 text-ink' },
+  blue: { dot: 'bg-l4', active: 'bg-l4/10 text-ink' },
 }
 
 const iconBtn = (active: boolean) =>
@@ -85,7 +85,7 @@ export function LayerNav() {
 
         {expanded && (
           <div className="border-t border-gray-100 p-1" role="listbox" aria-label="Layer">
-            {LAYERS.map(layer => {
+            {LAYERS_TOP_DOWN.map(layer => {
               const active = layer.id === currentLayer
               return (
                 <button
