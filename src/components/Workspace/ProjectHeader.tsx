@@ -66,7 +66,7 @@ export function ProjectHeader({ project, onProjectChange, onDeleteRequest, onExp
   }
 
   return (
-    <header className="bg-paper border-b-2 border-ink flex items-center gap-2 px-1.5 lg:px-2 py-1 z-30">
+    <header className="bg-paper border-b border-ink flex items-center gap-2 px-1.5 lg:px-2 py-1 z-30">
       {/* Left cluster */}
       <div className="flex items-center gap-1 min-w-0 flex-1">
         <button onClick={() => router.push('/projects')} className={iconBtn()} title="Back to projects" aria-label="Back to projects">
@@ -119,12 +119,12 @@ export function ProjectHeader({ project, onProjectChange, onDeleteRequest, onExp
         <button
           onClick={openReview}
           className={`inline-flex items-center gap-1.5 h-10 px-2 text-sm font-bold transition-colors ${
-            flaggedCount > 0 ? 'bg-flag text-ink border-2 border-ink hover:bg-ink hover:text-paper' : 'text-ink hover:bg-ink hover:text-paper'
+            flaggedCount > 0 ? 'bg-flag text-ink border border-ink hover:bg-ink hover:text-paper' : 'text-ink hover:bg-ink hover:text-paper'
           }`}
           title="Review queue"
           aria-label={flaggedCount > 0 ? `Review queue, ${flaggedCount} flagged` : 'Review queue'}
         >
-          <span className="inline-block h-3 w-3 border-2 border-current" aria-hidden="true" />
+          <span className="inline-block h-3 w-3 border border-current" aria-hidden="true" />
           <span className="hidden sm:inline">Review</span>
           {flaggedCount > 0 && <FlagCount count={flaggedCount} className="bg-white" />}
         </button>
@@ -137,7 +137,7 @@ export function ProjectHeader({ project, onProjectChange, onDeleteRequest, onExp
             <div className={`absolute right-0 mt-1 w-52 ${floatingPanel} z-50`}>
               <MenuItem icon={Pencil} label="Rename project" onClick={() => { setMenuOpen(false); setRenaming(true) }} />
               <MenuItem icon={Download} label="Export as JSON" onClick={() => { setMenuOpen(false); onExport() }} />
-              <div className="border-t-2 border-ink" />
+              <div className="border-t border-ink" />
               <MenuItem icon={Trash2} label="Delete project" danger onClick={() => { setMenuOpen(false); onDeleteRequest() }} />
             </div>
           )}

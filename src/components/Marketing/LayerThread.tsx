@@ -41,7 +41,7 @@ function ExampleCardView({ card, layer }: { card: ExampleCard; layer: LayerDef }
   const tone = TONE[layer.tone]
   const Icon = def.icon
   return (
-    <div className="border-2 border-ink bg-white">
+    <div className="border border-ink bg-white">
       <p className={`mono-label flex items-center gap-1.5 px-3 py-1.5 ${tone.bg} ${tone.fg}`}>
         <Icon className="h-3.5 w-3.5" aria-hidden="true" />
         {def.name}
@@ -61,10 +61,10 @@ export function LayerThread() {
         return (
           <li key={layer.id} className="relative pb-6 pl-11 last:pb-0 sm:pl-14">
             {/* the thread, from this layer's marker down to the next */}
-            {!foundation && <span aria-hidden="true" className="absolute top-7 bottom-0 left-[13px] w-[2px] bg-ink" />}
+            {!foundation && <span aria-hidden="true" className="absolute top-7 bottom-0 left-[13px] w-px bg-ink" />}
             <span
               aria-hidden="true"
-              className={`absolute top-0 left-0 flex h-7 w-7 items-center justify-center border-2 border-ink font-mono text-[11px] font-medium ${tone.bg} ${tone.fg}`}
+              className={`absolute top-0 left-0 flex h-7 w-7 items-center justify-center border border-ink font-mono text-[11px] font-medium ${tone.bg} ${tone.fg}`}
             >
               {layerNo(layer.id)}
             </span>

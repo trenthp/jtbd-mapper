@@ -136,12 +136,12 @@ export function OnboardingCoach({ projectId }: { projectId: string }) {
   else if (step === 'finish') action = { label: 'Finish', onClick: close }
 
   const placement = isMobile
-    ? 'relative order-first shrink-0 border-b-2 border-ink'
-    : 'absolute right-3 top-3 z-20 w-80 max-w-[calc(100%-1.5rem)] border-2 border-ink'
+    ? 'relative order-first shrink-0 border-b border-ink'
+    : 'absolute right-3 top-3 z-20 w-80 max-w-[calc(100%-1.5rem)] border border-ink'
 
   return (
     <aside className={`${placement} bg-white text-ink`} aria-label="Getting started guide">
-      <div className="flex items-center gap-2 px-3 h-10 border-b-2 border-ink">
+      <div className="flex items-center gap-2 px-3 h-10 border-b border-ink">
         <span className={monoLabel}>Guide {stepNumber}/{STEP_IDS.length}</span>
         {collapsed && <span className="flex-1 min-w-0 truncate text-sm font-medium">{copy.title}</span>}
         {!collapsed && <span className="flex-1" />}

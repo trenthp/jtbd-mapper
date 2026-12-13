@@ -17,7 +17,7 @@ export const fieldLabel = 'mono-label block text-ink-soft mb-1'
 export const sectionHeading = 'mono-label text-ink-soft flex items-center gap-1.5'
 
 /** Floating panel over the canvas or a dropdown menu. */
-export const floatingPanel = 'bg-white border-2 border-ink'
+export const floatingPanel = 'bg-white border border-ink'
 
 /** Small yellow square marking something flagged for review. */
 export function FlagMark({ className = '' }: { className?: string }) {
@@ -26,7 +26,7 @@ export function FlagMark({ className = '' }: { className?: string }) {
       role="img"
       aria-label="Needs review"
       title="Needs review"
-      className={`inline-block h-3 w-3 shrink-0 border-2 border-ink bg-flag ${className}`}
+      className={`inline-block h-3 w-3 shrink-0 border border-ink bg-flag ${className}`}
     />
   )
 }
@@ -35,7 +35,7 @@ export function FlagMark({ className = '' }: { className?: string }) {
 export function FlagCount({ count, className = '' }: { count: number; className?: string }) {
   return (
     <span
-      className={`inline-flex h-5 min-w-5 items-center justify-center border-2 border-ink bg-flag px-1 font-mono text-[11px] leading-none font-medium text-ink tabular-nums ${className}`}
+      className={`inline-flex h-5 min-w-5 items-center justify-center border border-ink bg-flag px-1 font-mono text-[11px] leading-none font-medium text-ink tabular-nums ${className}`}
       title={`${count} flagged for review`}
     >
       {count}

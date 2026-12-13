@@ -23,7 +23,7 @@ export function PrimaryButton({ href, children, className = '', tone = 'ink' }: 
 
 export function SiteNav() {
   return (
-    <header className="sticky top-0 z-40 border-b-2 border-ink bg-paper">
+    <header className="sticky top-0 z-40 border-b border-ink bg-paper">
       <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6" aria-label="Main">
         <Wordmark />
         <div className="flex items-center gap-1 sm:gap-3">
@@ -45,7 +45,7 @@ export function SiteNav() {
 
 export function SiteFooter() {
   return (
-    <footer className="border-t-[3px] border-ink">
+    <footer className="border-t-2 border-ink">
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div className="flex items-center gap-3">
           <LogoMark className="h-6 w-6 shrink-0" />

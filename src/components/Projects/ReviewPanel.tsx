@@ -67,14 +67,14 @@ export function ReviewPanel({ onNavigateToEntity }: ReviewPanelProps) {
         </p>
 
         {flagged.length === 0 ? (
-          <div className="flex items-center gap-2 text-sm font-medium text-ink border-2 border-ink bg-paper p-3">
+          <div className="flex items-center gap-2 text-sm font-medium text-ink border border-ink bg-paper p-3">
             <Check className="h-4 w-4" aria-hidden="true" />
             Everything is in sync
           </div>
         ) : (
           <ul className="space-y-3">
             {flagged.map(({ status, entity, trigger }) => (
-              <li key={entity.id} className="border-2 border-ink bg-white">
+              <li key={entity.id} className="border border-ink bg-white">
                 <div className="flex items-start gap-2 p-3">
                   <FlagMark className="mt-1" />
                   <div className="min-w-0 flex-1">
@@ -88,7 +88,7 @@ export function ReviewPanel({ onNavigateToEntity }: ReviewPanelProps) {
                     </div>
                   </div>
                 </div>
-                <div className="flex border-t-2 border-ink">
+                <div className="flex border-t border-ink">
                   <button
                     onClick={() => onNavigateToEntity(entity.id)}
                     className="flex-1 inline-flex items-center justify-center gap-1.5 h-10 text-sm font-medium text-ink hover:bg-ink hover:text-paper"
@@ -98,7 +98,7 @@ export function ReviewPanel({ onNavigateToEntity }: ReviewPanelProps) {
                   <button
                     onClick={() => handleReviewed(entity.id)}
                     disabled={busyId === entity.id}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 h-10 text-sm font-bold border-l-2 border-ink bg-ink text-paper hover:bg-paper hover:text-ink disabled:opacity-50"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 h-10 text-sm font-bold border-l border-ink bg-ink text-paper hover:bg-paper hover:text-ink disabled:opacity-50"
                   >
                     <Check className="h-3.5 w-3.5" aria-hidden="true" /> Reviewed
                   </button>

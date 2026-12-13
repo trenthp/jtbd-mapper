@@ -37,7 +37,7 @@ export default async function ProjectsPage() {
 
   return (
     <div className="page-scroll site-root min-h-dvh bg-paper text-ink">
-      <header className="border-b-2 border-ink bg-paper">
+      <header className="border-b border-ink bg-paper">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <Wordmark href="/projects" />
           <div className="flex items-center gap-3">
@@ -54,16 +54,16 @@ export default async function ProjectsPage() {
         <h1 className="mb-8 font-display text-5xl leading-[0.98] font-black tracking-[-0.03em]">Your projects</h1>
         <ProjectsGrid />
 
-        <section className="mt-14 border-t-[3px] border-ink pt-8">
+        <section className="mt-14 border-t-2 border-ink pt-8">
           <h2 className="mono-label text-ink-soft">The four layers</h2>
           <p className="mt-2 max-w-2xl text-ink-soft">
             The foundation holds what must stay true. Every layer above it is a decision that traces back down.
           </p>
-          <ol className="mt-5 max-w-3xl border-2 border-ink bg-white" aria-label="The four layers, top to bottom">
+          <ol className="mt-5 max-w-3xl border border-ink bg-white" aria-label="The four layers, top to bottom">
             {LAYERS_TOP_DOWN.map(layer => (
-              <li key={layer.id} className="flex border-ink not-last:border-b-2">
+              <li key={layer.id} className="flex border-ink not-last:border-b">
                 <span
-                  className={`flex w-12 shrink-0 items-start justify-center border-r-2 border-ink pt-3 font-mono text-xs font-medium ${TONE[layer.tone].bg} ${TONE[layer.tone].fg}`}
+                  className={`flex w-12 shrink-0 items-start justify-center border-r border-ink pt-3 font-mono text-xs font-medium ${TONE[layer.tone].bg} ${TONE[layer.tone].fg}`}
                 >
                   {layerNo(layer.id)}
                 </span>

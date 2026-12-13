@@ -44,7 +44,7 @@ export function OutlinePanel({ onNavigateToEntity, onClose }: OutlinePanelProps)
 
   return (
     <div className="flex flex-col h-full">
-      <div className="p-3 border-b-2 border-ink flex items-center gap-2">
+      <div className="p-3 border-b border-ink flex items-center gap-2">
         <div className="relative flex-1">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-soft" aria-hidden="true" />
           <input

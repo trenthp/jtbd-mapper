@@ -64,9 +64,9 @@ export function InspectorPanel({ onNavigateToEntity, onClose }: InspectorPanelPr
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between gap-2 pl-4 h-12 border-b-2 border-ink shrink-0">
+      <div className="flex items-center justify-between gap-2 pl-4 h-12 border-b border-ink shrink-0">
         <h2 className="text-sm font-bold text-ink">{title}</h2>
-        <button onClick={onClose} className="inline-flex items-center justify-center self-stretch w-12 shrink-0 border-l-2 border-ink text-ink hover:bg-ink hover:text-paper" aria-label="Close inspector">
+        <button onClick={onClose} className="inline-flex items-center justify-center self-stretch w-12 shrink-0 border-l border-ink text-ink hover:bg-ink hover:text-paper" aria-label="Close inspector">
           <X className="h-5 w-5" />
         </button>
       </div>

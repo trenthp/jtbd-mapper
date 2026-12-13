@@ -27,11 +27,11 @@ export const CONNECT_VISUALS: {
   raisedLabel: { fontSize: number; height: number; padX: number; offsetY: number; fill: string; text: string; swatch: number }
 } = {
   /** The card a connection starts from: a heavy ink border. */
-  sourceBorder: { stroke: INK, strokeWidth: 4, dash: [] },
+  sourceBorder: { stroke: INK, strokeWidth: 3, dash: [] },
   /** A card the connection may end on: a dashed ink frame just outside it. */
-  targetOutline: { stroke: INK, strokeWidth: 2, dash: [6, 4], offset: 5 },
+  targetOutline: { stroke: INK, strokeWidth: 1.5, dash: [6, 4], offset: 5 },
   /** A valid target under the pointer: the frame goes solid and heavy. */
-  hoverTargetOutline: { stroke: INK, strokeWidth: 4, dash: [], offset: 5 },
+  hoverTargetOutline: { stroke: INK, strokeWidth: 3, dash: [], offset: 5 },
   /** Opacity of current-layer cards that can't be connected to. */
   invalidOpacity: 0.3,
 

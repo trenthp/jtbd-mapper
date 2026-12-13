@@ -87,8 +87,8 @@ export function CanvasMinimap({
   }
 
   return (
-    <div className="absolute top-4 right-4 bg-white border-2 border-ink overflow-hidden">
-      <div className="mono-label px-2 py-1 text-ink border-b-2 border-ink">
+    <div className="absolute top-4 right-4 bg-white border border-ink overflow-hidden">
+      <div className="mono-label px-2 py-1 text-ink border-b border-ink">
         Navigation
       </div>
       <Stage

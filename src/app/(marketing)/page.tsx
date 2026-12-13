@@ -55,7 +55,7 @@ export default function LandingPage() {
   return (
     <>
       {/* ---------- Hero ---------- */}
-      <section className="border-b-[3px] border-ink">
+      <section className="border-b-2 border-ink">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-12 pb-16 sm:px-6 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8 lg:pt-20 lg:pb-24">
           <div className="max-w-xl">
             <p className="mono-label flex items-center gap-2 text-ink-soft">
@@ -89,7 +89,7 @@ export default function LandingPage() {
       </section>
 
       {/* ---------- The stack ---------- */}
-      <section id="the-stack" className="scroll-mt-16 border-b-[3px] border-ink bg-white">
+      <section id="the-stack" className="scroll-mt-16 border-b-2 border-ink bg-white">
         <div className="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:py-28">
           <div className="lg:sticky lg:top-28 lg:self-start">
             <p className="mono-label text-ink-soft">The stack</p>
@@ -99,9 +99,9 @@ export default function LandingPage() {
               a choice made to serve that: a spec, an interaction, a screen. While you work on one layer, the others
               stay in view.
             </p>
-            <ol className="mt-8 border-2 border-ink" aria-label="The four layers, top to bottom">
+            <ol className="mt-8 border border-ink" aria-label="The four layers, top to bottom">
               {LAYERS_TOP_DOWN.map(l => (
-                <li key={l.id} className={`flex items-center gap-3 border-ink px-3 py-2 not-last:border-b-2 ${TONE[l.tone].bg} ${TONE[l.tone].fg}`}>
+                <li key={l.id} className={`flex items-center gap-3 border-ink px-3 py-2 not-last:border-b ${TONE[l.tone].bg} ${TONE[l.tone].fg}`}>
                   <span className="font-mono text-xs font-medium">{layerNo(l.id)}</span>
                   <span className="text-sm font-bold">{stackLabel(l)}</span>
                 </li>
@@ -116,14 +116,14 @@ export default function LandingPage() {
       </section>
 
       {/* ---------- How it works ---------- */}
-      <section id="how-it-works" className="scroll-mt-16 border-b-[3px] border-ink">
+      <section id="how-it-works" className="scroll-mt-16 border-b-2 border-ink">
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
           <p className="mono-label text-ink-soft">How it works</p>
           <h2 className={`mt-3 max-w-2xl ${H2}`}>Build up from the foundation.</h2>
           <ol className="mt-12 grid gap-5 md:grid-cols-3">
             {STEPS.map((step, i) => (
-              <li key={step.title} className="flex flex-col border-2 border-ink bg-white">
-                <div className="grid-paper border-b-2 border-ink p-3">
+              <li key={step.title} className="flex flex-col border border-ink bg-white">
+                <div className="grid-paper border-b border-ink p-3">
                   <StepArt step={(i + 1) as 1 | 2 | 3} />
                 </div>
                 <div className="p-5">
@@ -138,14 +138,14 @@ export default function LandingPage() {
       </section>
 
       {/* ---------- Features ---------- */}
-      <section className="border-b-[3px] border-ink">
+      <section className="border-b-2 border-ink">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
-          <ul className="grid gap-[2px] border-2 border-ink bg-ink sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="grid gap-px border border-ink bg-ink sm:grid-cols-2 lg:grid-cols-4">
             {FEATURES.map((f, i) => {
               const tone = TONE[LAYERS[i % LAYERS.length].tone]
               return (
                 <li key={f.title} className="bg-paper p-6">
-                  <span className={`flex h-10 w-10 items-center justify-center border-2 border-ink ${tone.bg} ${tone.fg}`}>
+                  <span className={`flex h-10 w-10 items-center justify-center border border-ink ${tone.bg} ${tone.fg}`}>
                     <f.icon className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <h3 className="mt-4 font-bold text-ink">{f.title}</h3>
