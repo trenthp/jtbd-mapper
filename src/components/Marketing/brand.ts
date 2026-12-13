@@ -1,4 +1,4 @@
-import type { LayerDef } from '@/lib/entityTypes'
+import { LAYERS, type LayerDef } from '@/lib/entityTypes'
 
 type Tone = LayerDef['tone']
 
@@ -11,14 +11,16 @@ export const WHITE = '#ffffff'
  *  apart from the foundation orange. */
 export const FLAG_HEX = '#ffd400'
 
-/** Layer colours by tone (see LAYERS in lib/entityTypes). `hex`/`bg` is the
+const toneHex = (tone: Tone) => LAYERS.find(l => l.tone === tone)!.color
+
+/** Layer colours by tone (`hex` comes from LAYERS in lib/entityTypes). `hex`/`bg` is the
  *  solid block; `onHex`/`fg` is the text colour that reads on it. Class names
  *  are spelled out so Tailwind can see them. */
 export const TONE: Record<Tone, { hex: string; onHex: string; bg: string; fg: string }> = {
-  orange: { hex: '#ff6b1a', onHex: INK, bg: 'bg-l1', fg: 'text-ink' },
-  purple: { hex: '#9466ff', onHex: INK, bg: 'bg-l2', fg: 'text-ink' },
-  green:  { hex: '#17a85a', onHex: INK, bg: 'bg-l3', fg: 'text-ink' },
-  blue:   { hex: '#2450e6', onHex: WHITE, bg: 'bg-l4', fg: 'text-white' },
+  orange: { hex: toneHex('orange'), onHex: INK, bg: 'bg-l1', fg: 'text-ink' },
+  purple: { hex: toneHex('purple'), onHex: INK, bg: 'bg-l2', fg: 'text-ink' },
+  green:  { hex: toneHex('green'), onHex: INK, bg: 'bg-l3', fg: 'text-ink' },
+  blue:   { hex: toneHex('blue'), onHex: WHITE, bg: 'bg-l4', fg: 'text-white' },
 }
 
 /** "01" … "04" */
