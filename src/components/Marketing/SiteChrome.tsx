@@ -29,13 +29,14 @@ export function SiteNav() {
         <div className="flex items-center gap-1 sm:gap-3">
           <Link
             href={SIGN_IN_HREF}
-            className="px-2 py-2 text-sm font-bold whitespace-nowrap text-ink underline-offset-4 hover:underline sm:px-3"
+            className="px-1.5 py-2 text-sm font-bold whitespace-nowrap text-ink underline-offset-4 hover:underline sm:px-3"
           >
             Sign in
           </Link>
-          <PrimaryButton href={SIGN_IN_HREF} className="px-3 sm:px-4">
-            <span>Get started<span className="hidden sm:inline"> free</span></span>
-          </PrimaryButton>
+          {/* No arrow here: the nav has to fit at 360px wide. */}
+          <Link href={SIGN_IN_HREF} className="btn btn-primary h-11 px-3 text-sm sm:px-4">
+            Get started<span className="hidden sm:inline"> free</span>
+          </Link>
         </div>
       </nav>
     </header>

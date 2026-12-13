@@ -57,11 +57,11 @@ export function StepArt({ step }: { step: 1 | 2 | 3 }) {
         <>
           <path d="M46 88 V84 H120 V75" {...link} />
           <path d="M46 88 V84 H186 V75" {...link} />
-          <path d="M186 45 V26" {...link} />
+          <path d="M186 45 V28" {...link} />
           <Card x={20} y={88} h={28} band={L1} />
           <Card x={94} y={45} band={L2} flagged />
           <Card x={160} y={45} band={L2} flagged />
-          <Card x={160} y={2} h={24} band={L3} flagged />
+          <Card x={160} y={6} h={22} band={L3} flagged />
           <g transform="translate(64 80)">
             <rect width={16} height={16} fill={INK} />
             <path d="M4.5 11.5 L10.5 5.5 M9 4 L12 7" stroke={PAPER} strokeWidth={1.5} />
