@@ -10,19 +10,16 @@ const { auth } = NextAuth(authConfig)
 /** Pages anyone can see. */
 const PUBLIC_PATHS = new Set(['/', '/privacy', '/terms'])
 /** Path prefixes anyone can see (each also matches its exact path). */
-const PUBLIC_PREFIXES = [
-  '/signin',
-  '/api/auth',
-  // Next.js metadata routes without a file extension
-  '/opengraph-image',
-  '/twitter-image',
-  '/icon',
-  '/apple-icon',
-]
+const PUBLIC_PREFIXES = ['/signin', '/api/auth']
+/** Next.js metadata routes without a file extension. Inside a route group
+ *  such as (marketing) they get a suffix (/opengraph-image-pwu6ef), so these
+ *  also match `-…`. Social crawlers fetch them signed out. */
+const METADATA_ROUTES = ['/opengraph-image', '/twitter-image', '/icon', '/apple-icon']
 
 function isPublic(pathname: string): boolean {
   if (PUBLIC_PATHS.has(pathname)) return true
-  return PUBLIC_PREFIXES.some(p => pathname === p || pathname.startsWith(`${p}/`))
+  if (PUBLIC_PREFIXES.some(p => pathname === p || pathname.startsWith(`${p}/`))) return true
+  return METADATA_ROUTES.some(p => pathname === p || pathname.startsWith(`${p}/`) || pathname.startsWith(`${p}-`))
 }
 
 export default auth(req => {

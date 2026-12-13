@@ -1,38 +1,15 @@
 import Link from 'next/link'
-import { ArrowDown, Flag, Layers, Smartphone, Waypoints, type LucideIcon } from 'lucide-react'
-import { CONNECTION_TYPES, FOUNDATION_LAYER_ID, LAYERS, LAYERS_TOP_DOWN } from '@/lib/entityTypes'
+import { ArrowDown, Layers, Smartphone } from 'lucide-react'
+import { FOUNDATION_LAYER_ID, LAYERS, LAYERS_TOP_DOWN } from '@/lib/entityTypes'
 import { LayerStackVisual } from '@/components/Marketing/LayerStackVisual'
 import { StackStory } from '@/components/Marketing/StackStory'
-import { HERO, LAYER_ROLE, PROBLEM } from '@/components/Marketing/copy'
+import { CLOSING, FEATURES, HERO, LAYER_ROLE, PROBLEM } from '@/components/Marketing/copy'
 import { PrimaryButton } from '@/components/Marketing/SiteChrome'
 import { SIGN_IN_HREF, TONE, layerNo } from '@/components/Marketing/brand'
 
 export const dynamic = 'force-static'
 
-const connectionWords = CONNECTION_TYPES.map(t => t.toLowerCase().replace(/_/g, ' '))
-
-const FEATURES: { icon: LucideIcon; title: string; body: string }[] = [
-  {
-    icon: Layers,
-    title: 'The whole stack in view',
-    body: 'Work on one layer while the others stay visible behind it, faded by distance. The reason for a screen is a glance away.',
-  },
-  {
-    icon: Waypoints,
-    title: 'Every decision traces down',
-    body: `Connect a card to what it serves on the layer below: ${connectionWords.slice(0, -1).join(', ')} or ${connectionWords.at(-1)}.`,
-  },
-  {
-    icon: Flag,
-    title: 'Changes are flagged',
-    body: 'Edit the foundation and everything built on it joins a review queue, so nothing quietly goes stale.',
-  },
-  {
-    icon: Smartphone,
-    title: 'Works on a phone',
-    body: 'Pan, pinch and edit on a small screen. The whole board, not a read-only preview.',
-  },
-]
+const FEATURE_ICON = { stack: Layers, phone: Smartphone }
 
 const H2 = 'font-display text-4xl leading-[0.98] font-black tracking-[-0.03em] text-balance sm:text-5xl'
 
@@ -127,19 +104,21 @@ export default function LandingPage() {
 
       <StackStory />
 
-      {/* ---------- Features ---------- */}
+      {/* ---------- In practice ---------- */}
       <section className="border-b-2 border-ink">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
-          <ul className="grid gap-px border border-ink bg-ink sm:grid-cols-2 lg:grid-cols-4">
-            {FEATURES.map((f, i) => {
-              const tone = TONE[LAYERS[i % LAYERS.length].tone]
+        <div className="mx-auto grid max-w-6xl gap-6 py-16 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:py-20">
+          <p className="mono-label px-4 text-ink-soft sm:px-0 lg:col-span-3 lg:pt-6">{FEATURES.label}</p>
+          <ul className="grid gap-px border-y border-ink bg-ink sm:grid-cols-2 sm:border-x lg:col-span-9">
+            {FEATURES.items.map(f => {
+              const tone = TONE[LAYERS.find(l => l.id === f.layer)!.tone]
+              const Icon = FEATURE_ICON[f.icon]
               return (
-                <li key={f.title} className="bg-paper p-6">
+                <li key={f.title} className="bg-paper p-6 sm:p-8">
                   <span className={`flex h-10 w-10 items-center justify-center border border-ink ${tone.bg} ${tone.fg}`}>
-                    <f.icon className="h-5 w-5" aria-hidden="true" />
+                    <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <h3 className="mt-4 font-bold text-ink">{f.title}</h3>
-                  <p className="mt-1.5 text-[0.95rem] leading-relaxed text-ink-soft">{f.body}</p>
+                  <h3 className="mt-6 font-display text-2xl leading-[1.05] font-black tracking-[-0.02em] text-ink">{f.title}</h3>
+                  <p className="mt-2 text-lg leading-relaxed text-ink-soft">{f.body}</p>
                 </li>
               )
             })}
@@ -151,13 +130,12 @@ export default function LandingPage() {
       <section className="bg-ink text-paper">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
           <div className="max-w-xl">
-            <h2 className={H2}>Start with what must stay true.</h2>
-            <p className="mt-4 text-lg text-paper/80">
-              Write down the foundation. Then decide everything above it, one traceable step at a time.
-            </p>
+            <h2 className={H2}>{CLOSING.title}</h2>
+            <p className="mt-4 text-lg text-paper/80">{CLOSING.body}</p>
             <PrimaryButton href={SIGN_IN_HREF} tone="paper" className="mt-8 h-12 px-5 text-base">
-              Get started free
+              {CLOSING.cta}
             </PrimaryButton>
+            <p className="mono-label mt-4 text-paper/70">{CLOSING.note}</p>
           </div>
         </div>
       </section>

@@ -247,19 +247,28 @@ export function StackStory() {
 
   useEffect(() => {
     // A reading line 66% down the viewport: below the pinned diagram on a
-    // phone, a little under centre on a desktop. The step whose text is
-    // crossing it is active; between steps the last one stays active.
-    const io = new IntersectionObserver(
-      entries => {
-        for (const e of entries) {
-          const i = Number((e.target as HTMLElement).dataset.step)
-          if (e.isIntersecting && i >= 0 && i < STORY_STEPS.length) setActive(i)
-        }
-      },
-      { rootMargin: '-66% 0px -34% 0px' },
-    )
-    stepRefs.current.forEach(el => el && io.observe(el))
-    return () => io.disconnect()
+    // phone, a little under centre on a desktop. The active step is the last
+    // one whose text has reached it, so a jump (anchor link, reload mid-page,
+    // End key) lands on the right frame too. One read per animation frame.
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const line = window.innerHeight * 0.66
+      let next = 0
+      stepRefs.current.forEach((el, i) => {
+        if (el && el.getBoundingClientRect().top <= line) next = i
+      })
+      setActive(next)
+    }
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update) }
+    update()
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    return () => {
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+      if (frame) cancelAnimationFrame(frame)
+    }
   }, [])
 
   const step = STORY_STEPS[active]
@@ -301,7 +310,6 @@ export function StackStory() {
             >
               <div
                 ref={el => { stepRefs.current[i] = el }}
-                data-step={i}
                 className={`max-w-md transition-opacity duration-300 motion-reduce:transition-none ${i === active ? 'opacity-100' : 'opacity-35'}`}
               >
                 <p className="mono-label flex items-center gap-2 text-ink-soft">

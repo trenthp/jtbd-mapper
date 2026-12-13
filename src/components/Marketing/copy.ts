@@ -20,6 +20,34 @@ export const LAYER_ROLE: Record<number, string> = {
   4: 'What people see',
 }
 
+/** The two points the story doesn't show. `layer` picks the icon chip's colour. */
+export const FEATURES = {
+  label: 'In practice',
+  items: [
+    {
+      icon: 'stack' as const,
+      layer: 4,
+      title: 'The whole stack in view',
+      body: 'Work on one layer while the others stay visible behind it, faded by distance. The reason for a screen is always a glance away.',
+    },
+    {
+      icon: 'phone' as const,
+      layer: 3,
+      title: 'The whole board on a phone',
+      body: 'Pan, pinch, connect and edit on a small screen. The real board, not a read-only preview.',
+    },
+  ],
+}
+
+export const CLOSING = {
+  title: 'Start with what must stay true.',
+  body: 'Write down the foundation. Then decide everything above it, one traceable step at a time.',
+  cta: 'Get started free',
+  note: 'Free. You start with a guided first map.',
+}
+
+export const NAV = { howItWorks: 'How it works' }
+
 export const PROBLEM = {
   label: 'The problem',
   /** [text, highlight]: 'why' draws on the foundation orange, 'what' on the interface blue. */

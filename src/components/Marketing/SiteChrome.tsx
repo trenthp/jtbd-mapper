@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { LogoMark, Wordmark } from './Logo'
 import { SIGN_IN_HREF, SITE_TAGLINE } from './brand'
+import { NAV } from './copy'
 
 /** Ink slab button with an arrow. `tone="paper"` for use on an ink ground. */
 export function PrimaryButton({ href, children, className = '', tone = 'ink' }: {
@@ -27,6 +28,13 @@ export function SiteNav() {
       <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6" aria-label="Main">
         <Wordmark />
         <div className="flex items-center gap-1 sm:gap-3">
+          {/* Absolute, so it works from the legal pages too. Hidden where the nav has no room. */}
+          <Link
+            href="/#how-it-works"
+            className="hidden px-3 py-2 text-sm font-bold whitespace-nowrap text-ink underline-offset-4 hover:underline md:inline"
+          >
+            {NAV.howItWorks}
+          </Link>
           <Link
             href={SIGN_IN_HREF}
             className="px-1.5 py-2 text-sm font-bold whitespace-nowrap text-ink underline-offset-4 hover:underline sm:px-3"
