@@ -94,18 +94,14 @@ export default function ProjectPage() {
     }
   }
 
-  const handleCreateConnection = async (fromEntityId: string, toEntityId: string) => {
-    try {
-      await createConnection({
-        projectId,
-        fromEntityId,
-        toEntityId,
-        connectionType: 'SUPPORTS',
-      })
-    } catch (error) {
-      console.error('Error creating connection:', error)
-    }
-  }
+  // Undoable; rejects on failure so the canvas can say so
+  const handleCreateConnection = (fromEntityId: string, toEntityId: string) =>
+    createConnection({
+      projectId,
+      fromEntityId,
+      toEntityId,
+      connectionType: 'SUPPORTS',
+    })
 
   const handleNavigateToEntity = (entityId: string) => {
     const entity = useEntityStore.getState().entities.get(entityId)

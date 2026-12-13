@@ -10,7 +10,7 @@ import { ENTITY_WIDTH, ENTITY_HEIGHT } from '@/lib/canvas/geometry'
 interface ProjectCanvasProps {
   currentLayer: number
   onCreateEntity: (type: string, position: { x: number; y: number }) => void
-  onCreateConnection: (fromEntityId: string, toEntityId: string) => void
+  onCreateConnection: (fromEntityId: string, toEntityId: string) => Promise<unknown>
   onNavigateToEntity: (entityId: string) => void
 }
 

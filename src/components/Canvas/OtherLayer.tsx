@@ -1,5 +1,6 @@
 'use client'
 
+import { memo } from 'react'
 import { Group } from 'react-konva'
 import { EntityNode } from './EntityNode'
 import { ConnectionPath } from './ConnectionPath'
@@ -17,12 +18,14 @@ interface OtherLayerProps {
 }
 
 const noop = () => {}
+const noDrag = () => false
 
 /**
  * Non-interactive rendering of a layer other than the current one. The fade
  * is applied once, on the group, so cards and connections share it.
+ * Memoised: it re-renders only when this layer's data changes.
  */
-export function OtherLayer({ layer, distance, entities, connections, reconciliationStates }: OtherLayerProps) {
+export const OtherLayer = memo(function OtherLayer({ layer, distance, entities, connections, reconciliationStates }: OtherLayerProps) {
   if (entities.length === 0 && connections.length === 0) return null
   return (
     <Group opacity={layerOpacity(distance)} listening={false} name={`layer-${layer}`}>
@@ -31,7 +34,6 @@ export function OtherLayer({ layer, distance, entities, connections, reconciliat
           key={connection.id}
           connection={connection}
           isSelected={false}
-          isDraggedConnection={false}
           onClick={noop}
         />
       ))}
@@ -42,17 +44,15 @@ export function OtherLayer({ layer, distance, entities, connections, reconciliat
           visual={getEntityVisual({
             reconciliation: reconciliationStates.get(entity.id),
             isSelected: false,
-            isConnectionSource: false,
             context: 'other',
           })}
           isSelected={false}
-          isDragging={false}
           isInteractable={false}
           onClick={noop}
-          onDragStart={() => false}
+          onDragStart={noDrag}
           onDragEnd={noop}
         />
       ))}
     </Group>
   )
-}
+})

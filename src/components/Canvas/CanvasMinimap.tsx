@@ -22,11 +22,11 @@ export function CanvasMinimap({
   canvasHeight,
   onViewportChange
 }: CanvasMinimapProps) {
-  const { viewport } = useCanvasStore()
-  const { entities } = useEntityStore()
+  const viewport = useCanvasStore(s => s.viewport)
+  const entities = useEntityStore(s => s.entities)
 
   // Calculate minimap scale and bounds
-  const entitiesArray = Array.from(entities.values())
+  const entitiesArray = useMemo(() => Array.from(entities.values()), [entities])
   const { minX, minY, minimapScale } = useMemo(() => {
     if (entitiesArray.length === 0) {
       return {

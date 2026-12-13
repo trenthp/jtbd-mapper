@@ -1,26 +1,53 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import Konva from 'konva'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { fitToEntities } from '@/lib/canvas/geometry'
+import { Viewport } from '@/lib/types'
 
 const MIN_ZOOM = 0.1
 const MAX_ZOOM = 3
+/** Wheel zoom is applied immediately and committed once the wheel goes quiet. */
+const WHEEL_COMMIT_DELAY = 150
+
+const clampZoom = (z: number) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z))
+
+/** Stage transform that zooms by `factor` keeping `screenPoint` fixed. */
+function zoomedAround(stage: Konva.Stage, factor: number, screenPoint: { x: number; y: number }) {
+  const oldScale = stage.scaleX()
+  const scale = clampZoom(oldScale * factor)
+  const world = { x: (screenPoint.x - stage.x()) / oldScale, y: (screenPoint.y - stage.y()) / oldScale }
+  return { scale, x: screenPoint.x - world.x * scale, y: screenPoint.y - world.y * scale }
+}
 
 /**
- * Owns the Konva stage ref and keeps it in sync with the persisted viewport.
- * Provides animated zoom helpers; wheel zoom is attached directly to the stage.
+ * Owns the Konva stage ref and its transform. Pan, pinch, wheel and animated
+ * zoom move the stage directly; the persisted viewport in the canvas store is
+ * written only when a gesture or animation ends, so nothing in React
+ * re-renders per frame. Anything drawn relative to the view (the grid) reads
+ * the stage transform when it is drawn.
  */
 export function useStageViewport(width: number, height: number) {
   const stageRef = useRef<Konva.Stage>(null)
-  const [stageScale, setStageScale] = useState(1)
-  const viewport = useCanvasStore(s => s.viewport)
+  const tween = useRef<Konva.Tween | null>(null)
   const setViewport = useCanvasStore(s => s.setViewport)
+
+  const commit = useCallback(() => {
+    const stage = stageRef.current
+    if (stage) setViewport({ x: stage.x(), y: stage.y(), zoom: stage.scaleX() })
+  }, [setViewport])
+
+  const stopTween = useCallback(() => {
+    tween.current?.pause()
+    tween.current?.destroy()
+    tween.current = null
+  }, [])
 
   // Animate the stage to a new transform and commit it to the store when done.
   const animateTo = useCallback((scale: number, pos: { x: number; y: number }, duration: number, easing = Konva.Easings.EaseOut) => {
     const stage = stageRef.current
     if (!stage) return
-    new Konva.Tween({
+    stopTween()
+    tween.current = new Konva.Tween({
       node: stage,
       duration,
       easing,
@@ -28,30 +55,20 @@ export function useStageViewport(width: number, height: number) {
       scaleY: scale,
       x: pos.x,
       y: pos.y,
-      onUpdate: () => setStageScale(stage.scaleX()),
-      onFinish: () => setViewport({ x: stage.x(), y: stage.y(), zoom: stage.scaleX() }),
-    }).play()
-  }, [setViewport])
+      onFinish: () => { tween.current = null; commit() },
+    })
+    tween.current.play()
+  }, [commit, stopTween])
 
-  /** Zoom by `factor` keeping the given screen point fixed. */
   const zoomAround = useCallback((factor: number, screenPoint: { x: number; y: number }, duration = 0.2) => {
     const stage = stageRef.current
     if (!stage) return
-    const oldScale = stage.scaleX()
-    const newScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, oldScale * factor))
-    const worldPoint = {
-      x: (screenPoint.x - stage.x()) / oldScale,
-      y: (screenPoint.y - stage.y()) / oldScale,
-    }
-    animateTo(newScale, {
-      x: screenPoint.x - worldPoint.x * newScale,
-      y: screenPoint.y - worldPoint.y * newScale,
-    }, duration)
+    const t = zoomedAround(stage, factor, screenPoint)
+    animateTo(t.scale, { x: t.x, y: t.y }, duration)
   }, [animateTo])
 
-  const viewCenter = useCallback(() => ({ x: width / 2, y: height / 2 }), [width, height])
-  const zoomIn = useCallback(() => zoomAround(1.2, viewCenter()), [zoomAround, viewCenter])
-  const zoomOut = useCallback(() => zoomAround(1 / 1.2, viewCenter()), [zoomAround, viewCenter])
+  const zoomIn = useCallback(() => zoomAround(1.2, { x: width / 2, y: height / 2 }), [zoomAround, width, height])
+  const zoomOut = useCallback(() => zoomAround(1 / 1.2, { x: width / 2, y: height / 2 }), [zoomAround, width, height])
 
   const zoomToFit = useCallback((entities: Array<{ positionX: number; positionY: number }>) => {
     const fit = fitToEntities(entities, width, height)
@@ -59,57 +76,71 @@ export function useStageViewport(width: number, height: number) {
   }, [animateTo, width, height])
 
   // Apply the persisted viewport on mount and whenever it changes elsewhere
-  // (minimap, panTo) by more than a rounding error.
-  useEffect(() => {
-    const stage = stageRef.current
-    if (!stage) return
-    const pos = stage.position()
-    if (
-      Math.abs(stage.scaleX() - viewport.zoom) > 0.01 ||
-      Math.abs(pos.x - viewport.x) > 1 ||
-      Math.abs(pos.y - viewport.y) > 1
-    ) {
-      stage.scale({ x: viewport.zoom, y: viewport.zoom })
-      stage.position({ x: viewport.x, y: viewport.y })
-      setStageScale(viewport.zoom)
+  // (panTo, project switch) by more than a rounding error. Subscribed rather
+  // than selected so that committing a gesture doesn't re-render the canvas.
+  useLayoutEffect(() => {
+    const apply = (viewport: Viewport) => {
+      const stage = stageRef.current
+      if (!stage) return
+      const pos = stage.position()
+      if (
+        Math.abs(stage.scaleX() - viewport.zoom) > 0.001 ||
+        Math.abs(pos.x - viewport.x) > 1 ||
+        Math.abs(pos.y - viewport.y) > 1
+      ) {
+        stopTween()
+        stage.scale({ x: viewport.zoom, y: viewport.zoom })
+        stage.position({ x: viewport.x, y: viewport.y })
+        stage.batchDraw()
+      }
     }
-  }, [viewport])
+    apply(useCanvasStore.getState().viewport)
+    return useCanvasStore.subscribe((state, prev) => {
+      if (state.viewport !== prev.viewport) apply(state.viewport)
+    })
+  }, [stopTween])
 
-  // Wheel zoom around the pointer
+  useEffect(() => stopTween, [stopTween])
+
+  // Wheel zoom around the pointer: immediate, committed when the wheel stops
   useEffect(() => {
     const stage = stageRef.current
     if (!stage) return
+    let timer: ReturnType<typeof setTimeout> | undefined
     const handleWheel = (e: Konva.KonvaEventObject<WheelEvent>) => {
       e.evt.preventDefault()
       const pointer = stage.getPointerPosition()
       if (!pointer) return
-      zoomAround(e.evt.deltaY < 0 ? 1.08 : 1 / 1.08, pointer, 0.1)
+      stopTween()
+      const t = zoomedAround(stage, e.evt.deltaY < 0 ? 1.08 : 1 / 1.08, pointer)
+      stage.scale({ x: t.scale, y: t.scale })
+      stage.position({ x: t.x, y: t.y })
+      stage.batchDraw()
+      clearTimeout(timer)
+      timer = setTimeout(commit, WHEEL_COMMIT_DELAY)
     }
     stage.on('wheel', handleWheel)
-    return () => { stage.off('wheel', handleWheel) }
-  }, [zoomAround])
+    return () => {
+      stage.off('wheel', handleWheel)
+      clearTimeout(timer)
+    }
+  }, [commit, stopTween])
 
-  const handleStageDragEnd = useCallback(() => {
-    const stage = stageRef.current
-    if (stage) setViewport({ x: stage.x(), y: stage.y() })
-  }, [setViewport])
+  const handleStageDragEnd = useCallback((e: Konva.KonvaEventObject<DragEvent>) => {
+    // Card drags bubble their dragend up to the stage; only a pan counts here
+    if (e.target === stageRef.current) commit()
+  }, [commit])
 
   // ---- pinch zoom (touch) ----
   // Native listeners rather than Konva's: Konva stops firing touchmove while
   // a drag is in progress, so a pinch that begins with one finger panning
-  // would stall. The stage is transformed directly while pinching; React
-  // state and the store are only updated at a throttled rate and at the end,
-  // so a pinch doesn't re-render every entity on every move.
+  // would stall. The stage is transformed directly while pinching and the
+  // store is updated once, when the pinch ends.
   useEffect(() => {
     const stage = stageRef.current
     if (!stage) return
     const el = stage.container()
-    let pinch: { dist: number; center: { x: number; y: number }; lastCommit: number } | null = null
-
-    const commit = () => {
-      setStageScale(stage.scaleX())
-      setViewport({ x: stage.x(), y: stage.y(), zoom: stage.scaleX() })
-    }
+    let pinch: { dist: number; center: { x: number; y: number } } | null = null
 
     const measure = (touches: TouchList) => {
       const rect = el.getBoundingClientRect()
@@ -131,7 +162,8 @@ export function useStageViewport(width: number, height: number) {
       if (e.touches.length < 2) return
       e.preventDefault()
       stopDrags()
-      pinch = { ...measure(e.touches), lastCommit: performance.now() }
+      stopTween()
+      pinch = measure(e.touches)
     }
 
     const onMove = (e: TouchEvent) => {
@@ -140,7 +172,7 @@ export function useStageViewport(width: number, height: number) {
       stopDrags()
       const { center, dist } = measure(e.touches)
       const oldScale = stage.scaleX()
-      const newScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, oldScale * (dist / pinch.dist)))
+      const newScale = clampZoom(oldScale * (dist / pinch.dist))
       // Keep the world point under the previous centre fixed, then follow the centre's movement
       const world = {
         x: (pinch.center.x - stage.x()) / oldScale,
@@ -149,12 +181,7 @@ export function useStageViewport(width: number, height: number) {
       stage.scale({ x: newScale, y: newScale })
       stage.position({ x: center.x - world.x * newScale, y: center.y - world.y * newScale })
       stage.batchDraw()
-
-      // Refresh the grid and anything else reading the store now and then
-      const now = performance.now()
-      const due = now - pinch.lastCommit > 120
-      pinch = { center, dist, lastCommit: due ? now : pinch.lastCommit }
-      if (due) commit()
+      pinch = { center, dist }
     }
 
     const onEnd = (e: TouchEvent) => {
@@ -174,7 +201,7 @@ export function useStageViewport(width: number, height: number) {
       el.removeEventListener('touchend', onEnd, opts)
       el.removeEventListener('touchcancel', onEnd, opts)
     }
-  }, [setViewport])
+  }, [commit, stopTween])
 
-  return { stageRef, stageScale, viewport, zoomIn, zoomOut, zoomToFit, handleStageDragEnd }
+  return { stageRef, zoomIn, zoomOut, zoomToFit, handleStageDragEnd }
 }

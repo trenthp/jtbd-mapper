@@ -2,6 +2,7 @@
 
 import { useEffect, useCallback } from 'react'
 import { useCanvasStore } from '@/stores/canvasStore'
+import { cancelConnecting } from '@/stores/connectStore'
 
 interface KeyboardShortcutsProps {
   onDelete?: () => void
@@ -32,7 +33,10 @@ export function useKeyboardShortcuts({
   onCreateEntity,
   isEnabled = true
 }: KeyboardShortcutsProps) {
-  const { clearSelection, setCurrentTool, setConnectionMode, connectionMode } = useCanvasStore()
+  // Selected individually: the whole store would re-render the canvas on every change
+  const clearSelection = useCanvasStore(s => s.clearSelection)
+  const setCurrentTool = useCanvasStore(s => s.setCurrentTool)
+  const setConnectionMode = useCanvasStore(s => s.setConnectionMode)
 
   const handleKeyDown = useCallback((event: KeyboardEvent) => {
     // Don't trigger shortcuts if typing in inputs
@@ -73,7 +77,7 @@ export function useKeyboardShortcuts({
           onCopy()
         } else if (!cmdKey) {
           preventDefault()
-          const next = !connectionMode.isActive
+          const next = !useCanvasStore.getState().connectionMode.isActive
           setConnectionMode({ isActive: next, fromEntityId: undefined })
           setCurrentTool({ type: 'select', cursor: next ? 'crosshair' : 'default' })
         }
@@ -170,10 +174,10 @@ export function useKeyboardShortcuts({
         }
         break
 
-      // Clear selection
+      // Cancel a connection in progress / leave Connect mode, else clear selection
       case 'escape':
         preventDefault()
-        clearSelection()
+        if (!cancelConnecting()) clearSelection()
         break
 
       default:
@@ -182,7 +186,7 @@ export function useKeyboardShortcuts({
   }, [
     onDelete, onCopy, onPaste, onDuplicate, onSelectAll,
     onUndo, onRedo, onZoomIn, onZoomOut, onZoomToFit,
-    onCreateEntity, clearSelection, isEnabled, setCurrentTool, setConnectionMode, connectionMode.isActive
+    onCreateEntity, clearSelection, isEnabled, setCurrentTool, setConnectionMode
   ])
 
   const handleWheel = useCallback((event: WheelEvent) => {

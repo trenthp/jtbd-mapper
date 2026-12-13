@@ -44,9 +44,10 @@ npm test                    # vitest: pure geometry, card layout, impact-analysi
 
 - **Top bar** — back, project name (click to rename), undo/redo, zoom, Review badge, a `⋯` menu (rename, export JSON, delete project), and the account menu (sign out).
 - **Layer nav** (floating, top-left of the canvas) — shows the current layer; the layers icon expands it into a vertical list of all four with entity/flag counts, plus an eye toggle for the ghosted other layers. The outline toggle sits directly beneath it.
-- **Tool strip** (floating, bottom-centre) — Select (V), Pan (H), Connect (C), Add (creates the layer's default type; the chevron picks another), snap-to-grid, zoom to fit.
+- **Tool strip** (floating, bottom-centre) — Select (V), Pan (H), Connect (C), Add (creates the layer's default type; the chevron picks another), snap-to-grid, zoom to fit. While connecting, a status pill above it says what to do next, and after a connection is made a short "Connected A → B" notice offers Undo.
 - **Outline** (left) — searchable list of the current layer's entities grouped by type; searching spans all layers.
 - **Inspector** (right) — the selected entity (all fields, connections, review state, what depends on it), the selected connection (type, strength, rationale), or the review queue when nothing is selected. It opens only on request — a card's `⋯` details button (shown on hover/selection, always on touch), the Review badge, the outline, or double-clicking a connection — and then follows the selection; closing it keeps the selection.
+- **Connecting** — in Select mode, hover or select a card to show its edge handles (on touch: select the card); drag from a handle and release on another card. Or use Connect mode (C) and tap a source card, then a target. Either way, cards you can connect to are outlined and the rest are dimmed; cards on the neighbouring layers that you can connect to are brought forward and labelled with their layer, so you can connect across layers without switching.
 - **Cards** show only a title and description and grow to fit them. Double-click (double-tap) the title or description to edit it in place — Enter saves a title, Ctrl/Cmd+Enter or clicking away saves a description, Esc cancels; double-click below the title to add a description. Type fields and tags are edited in the inspector.
 
 On screens narrower than 1024px the outline becomes a drawer, the inspector a bottom sheet, and the canvas supports one-finger pan, pinch zoom, and double-tap to edit a card's text.
@@ -75,5 +76,6 @@ prisma/schema.prisma     data model
 - Click / shift-click / drag-rectangle to select; drag to move selection
 - Alt-drag to duplicate; `Ctrl+C` / `Ctrl+V` / `Ctrl+D`; `Delete` to remove
 - `Ctrl+Z` undo, `Ctrl+Shift+Z` / `Ctrl+Y` redo (moves, edits, creates, deletes, paste)
-- Connect tool (C): click one entity, then another
+- Drag from a card's edge handle to another card to connect them
+- Connect tool (C): click a source card, then a target; Esc cancels (press again to leave Connect mode)
 - V / H switch to Select / Pan
