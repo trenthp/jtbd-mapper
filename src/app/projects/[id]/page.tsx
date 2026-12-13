@@ -14,6 +14,7 @@ import { useUIStore } from '@/stores/uiStore'
 import { ProjectCanvas } from '@/components/Projects/ProjectCanvas'
 import { ProjectHeader } from '@/components/Workspace/ProjectHeader'
 import { WorkspaceLayout } from '@/components/Workspace/WorkspaceLayout'
+import { OnboardingCoach } from '@/components/Workspace/OnboardingCoach'
 
 export default function ProjectPage() {
   const params = useParams()
@@ -172,6 +173,7 @@ export default function ProjectPage() {
     <>
       <WorkspaceLayout
         onNavigateToEntity={handleNavigateToEntity}
+        coach={<OnboardingCoach projectId={projectId} />}
         header={
           <ProjectHeader
             project={project}

@@ -9,6 +9,10 @@ import { InspectorPanel } from './InspectorPanel'
 interface WorkspaceLayoutProps {
   header: React.ReactNode
   canvas: React.ReactNode
+  /** Optional docked panel (the first-run guide). It positions itself: over
+   *  the canvas's top-right corner on desktop (absolute within <main>), a
+   *  band above the canvas on mobile (in flow, `order-first`). */
+  coach?: React.ReactNode
   onNavigateToEntity: (entityId: string) => void
 }
 
@@ -17,7 +21,7 @@ interface WorkspaceLayoutProps {
  * are columns; on mobile the outline is a drawer and the inspector a bottom
  * sheet. Same panel components either way.
  */
-export function WorkspaceLayout({ header, canvas, onNavigateToEntity }: WorkspaceLayoutProps) {
+export function WorkspaceLayout({ header, canvas, coach, onNavigateToEntity }: WorkspaceLayoutProps) {
   const isMobile = useIsMobile()
   const outlineOpen = useUIStore(s => s.outlineOpen)
   const setOutlineOpen = useUIStore(s => s.setOutlineOpen)
@@ -62,8 +66,9 @@ export function WorkspaceLayout({ header, canvas, onNavigateToEntity }: Workspac
         )}
 
         {/* Canvas */}
-        <main className="flex-1 relative min-w-0">
-          {canvas}
+        <main className="flex-1 relative min-w-0 flex flex-col">
+          <div className="flex-1 relative min-h-0">{canvas}</div>
+          {coach}
         </main>
 
         {/* Inspector: column on desktop, bottom sheet on mobile */}

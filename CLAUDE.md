@@ -4,7 +4,7 @@ See README.md for the product overview and layout.
 
 ## Commands
 - `npm run dev` — dev server (Webpack; Turbopack is deliberately disabled in next.config.ts)
-- `npm test` — vitest, covers `src/lib/impact.ts`, `src/lib/canvas/geometry.ts`, and `src/lib/canvas/cardLayout.ts`; add tests there for any change to graph walks, snapping, or card layout
+- `npm test` — vitest, covers `src/lib/impact.ts`, `src/lib/canvas/geometry.ts`, `src/lib/canvas/cardLayout.ts`, and `src/lib/onboarding.ts`; add tests there for any change to graph walks, snapping, card layout, or guide steps
 - `npm run build` / `npm run lint` — verify before committing
 - `npx prisma migrate dev` — apply schema changes; `npx prisma studio` to inspect data
 
@@ -18,7 +18,7 @@ See README.md for the product overview and layout.
 - Chrome outside the canvas reaches zoom/pan through `canvasStore.viewActions`, registered by `LayerCanvas`.
 
 ## Known state
-- Public site: `src/app/(marketing)/` (landing, privacy, terms — static, no session reads) with brand tokens in `globals.css` (`bg-paper`, `text-ink`, `l1`–`l4`). `globals.css` keeps `html/body` overflow hidden for the canvas; a scrolling page puts `page-scroll` on its root. Public paths are listed in `src/middleware.ts`; everything else requires sign-in. New users get a sample project (`lib/api/sampleProject.ts`, via Auth.js `events.createUser`).
+- Public site: `src/app/(marketing)/` (landing, privacy, terms — static, no session reads) with brand tokens in `globals.css` (`bg-paper`, `text-ink`, `l1`–`l4`). `globals.css` keeps `html/body` overflow hidden for the canvas; a scrolling page puts `page-scroll` on its root. Public paths are listed in `src/middleware.ts`; everything else requires sign-in. New users get guided onboarding instead of a sample project: while `User.onboardedAt` is null and they have no projects, `/projects` creates "My first map" (`ensureFirstProject` in `lib/api/onboarding.ts`) and redirects into it, and `Workspace/OnboardingCoach` (docked, non-modal) shows in any project until they finish or skip it (`POST /api/onboarding`). Step completion is derived from the stores by the pure `src/lib/onboarding.ts` (tested); add steps there, never by hooking canvas internals.
 - Auth: Auth.js v5 (`src/auth.ts`; edge-safe half in `src/auth.config.ts` for `src/middleware.ts`), JWT sessions, Prisma adapter, Google + Resend magic link (each enabled only if its env is set). Every API route calls `currentUserId()` from `lib/api/session.ts` (401 if signed out) and passes `userId` into `lib/api/*`, which scope all queries to `project.ownerId`; another user's resource is a 404. `createdBy` / `userId` are always the session user, never from the request body.
 - Undo/redo: every canvas mutation goes through `src/lib/commands.ts` (which calls `src/lib/client/api.ts`) and pushes a Command onto `historyStore`. New mutations should follow that pattern rather than calling `fetch` directly.
 - Change tracking: pure graph/diff logic in `src/lib/impact.ts` (shared with the client), Prisma glue in `src/lib/api/reconciliation.ts`, hooked into PUT and DELETE on `/api/entities/[id]`. A `ReconciliationStatus` row exists only while an entity is flagged. `ConflictResolution` and `ProjectSnapshot` are still schema-only.
