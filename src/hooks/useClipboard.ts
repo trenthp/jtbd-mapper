@@ -14,10 +14,11 @@ interface ClipboardData {
 
 export function useClipboard() {
   const [clipboardData, setClipboardData] = useState<ClipboardData | null>(null)
-  const { entities } = useEntityStore()
-  const { selectionState } = useCanvasStore()
-
+  // Store state is read when an action runs: subscribing here would
+  // re-render the whole canvas on every store change.
   const copySelected = useCallback(() => {
+    const { entities } = useEntityStore.getState()
+    const { selectionState } = useCanvasStore.getState()
     const selectedEntities = Array.from(selectionState.selectedEntities)
       .map(id => entities.get(id))
       .filter(Boolean) as EntityWithRelations[]
@@ -39,7 +40,7 @@ export function useClipboard() {
     }
 
     return true
-  }, [entities, selectionState.selectedEntities])
+  }, [])
 
   const paste = useCallback(async (position?: { x: number; y: number }) => {
     if (!clipboardData || clipboardData.entities.length === 0) {
@@ -79,7 +80,8 @@ export function useClipboard() {
   }, [clipboardData])
 
   const duplicate = useCallback(async (entityIds?: string[], offset = { x: 20, y: 20 }) => {
-    const targetIds = entityIds || Array.from(selectionState.selectedEntities)
+    const { entities } = useEntityStore.getState()
+    const targetIds = entityIds || Array.from(useCanvasStore.getState().selectionState.selectedEntities)
 
     if (targetIds.length === 0) return false
 
@@ -105,7 +107,7 @@ export function useClipboard() {
       console.error('Failed to duplicate entities:', error)
       return false
     }
-  }, [entities, selectionState.selectedEntities])
+  }, [])
 
   const canPaste = useCallback(() => {
     return clipboardData !== null && clipboardData.entities.length > 0

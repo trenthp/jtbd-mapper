@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect } from 'react'
-import { Stage, Layer, Line, Rect } from 'react-konva'
+import { Stage, Layer, Line } from 'react-konva'
+import Konva from 'konva'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useEntityStore } from '@/stores/entityStore'
 import { useHistoryStore } from '@/stores/historyStore'
@@ -12,6 +13,7 @@ import { EntityNode, CardTextField } from './EntityNode'
 import { ConnectionPath } from './ConnectionPath'
 import { CardTextEditor } from './CardTextEditor'
 import { CanvasGrid } from './CanvasGrid'
+import { SnapGuides, SelectionRect } from './CanvasOverlays'
 import { OtherLayer } from './OtherLayer'
 import { getEntityVisual, getLayerBackgroundColor } from './layerVisuals'
 import { useLayerData } from './hooks/useLayerData'
@@ -21,6 +23,13 @@ import { useStageInteractions } from './hooks/useStageInteractions'
 import { useCardTextEditing } from './hooks/useCardTextEditing'
 import { useUIStore } from '@/stores/uiStore'
 import { useIsTouch } from '@/hooks/useMediaQuery'
+
+// Phones report devicePixelRatio 3; at that density every canvas layer has
+// 9x the pixels to fill per frame. 2x is visually indistinguishable on cards
+// and halves the fill cost. Must be set before the stage is created.
+if (typeof window !== 'undefined') {
+  Konva.pixelRatio = Math.min(window.devicePixelRatio || 1, 2)
+}
 
 interface LayerCanvasProps {
   width: number
@@ -33,14 +42,14 @@ interface LayerCanvasProps {
 export function LayerCanvas({ width, height, layer, onCreateConnection, onNavigateToEntity }: LayerCanvasProps) {
   const entities = useEntityStore(s => s.entities)
   const reconciliationStates = useEntityStore(s => s.reconciliationStates)
+  // Subscriptions here re-render the whole canvas, so nothing that changes
+  // per frame (viewport, drag offsets, guides, rubber band) is read here.
   const selectionState = useCanvasStore(s => s.selectionState)
   const connectionMode = useCanvasStore(s => s.connectionMode)
-  const rectangleSelection = useCanvasStore(s => s.rectangleSelection)
-  const snappingState = useCanvasStore(s => s.snappingState)
+  const isRectangleSelecting = useCanvasStore(s => s.rectangleSelection.isActive)
   const gridSettings = useCanvasStore(s => s.gridSettings)
   const currentTool = useCanvasStore(s => s.currentTool)
   const isPanMode = useCanvasStore(s => s.isPanMode)
-  const dragState = useCanvasStore(s => s.dragState)
   const showOtherLayers = useCanvasStore(s => s.showOtherLayers)
   const setViewActions = useCanvasStore(s => s.setViewActions)
   const openInspector = useUIStore(s => s.openInspector)
@@ -50,8 +59,7 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
   const { undo, redo } = useHistoryStore()
 
   const layers = useLayerData(layer)
-  const { stageRef, stageScale, viewport, zoomIn, zoomOut, zoomToFit, handleStageDragEnd } =
-    useStageViewport(width, height)
+  const { stageRef, zoomIn, zoomOut, zoomToFit, handleStageDragEnd } = useStageViewport(width, height)
   const { copy, paste, duplicate } = useClipboard()
   const textEditing = useCardTextEditing()
   const startTextEdit = textEditing.start
@@ -101,22 +109,26 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
     onCreateConnection: createConnection,
   })
 
+  // Alt+drag: leave a copy at the original position, keep dragging the original
+  const altDuplicate = useCallback((entityId: string) => {
+    duplicate([entityId], { x: 0, y: 0 }).catch(console.error)
+  }, [duplicate])
+
   const drag = useEntityDrag({
     currentEntities: layers.currentEntities,
     editingEntityId: editingEntity?.id,
-    // Alt+drag: leave a copy at the original position, keep dragging the original
-    onAltDragStart: (entityId) => { duplicate([entityId], { x: 0, y: 0 }).catch(console.error) },
+    onAltDragStart: altDuplicate,
   })
 
   // ---- editing ----
   const clearHover = interactions.handleEntityHoverLeave
   // Double-click/tap a card's title or description to edit it in place
   const editText = useCallback((entityId: string, field: CardTextField) => {
-    if (connectionMode.isActive) return
+    if (useCanvasStore.getState().connectionMode.isActive) return
     // The overlay hides the card from Konva's pointer tracking; drop its hover
     clearHover()
     startTextEdit(entityId, field)
-  }, [connectionMode.isActive, startTextEdit, clearHover])
+  }, [startTextEdit, clearHover])
 
   // The details button is the one way a card opens the inspector
   const openDetails = useCallback((entityId: string) => {
@@ -126,10 +138,10 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
 
   // Double-click/tap a connection: select it and open its details
   const openConnection = useCallback((connectionId: string) => {
-    if (connectionMode.isActive) return
+    if (useCanvasStore.getState().connectionMode.isActive) return
     setSelectionState({ selectedEntities: new Set(), selectedConnections: new Set([connectionId]) })
     openInspector()
-  }, [connectionMode.isActive, setSelectionState, openInspector])
+  }, [setSelectionState, openInspector])
 
   // ---- keyboard shortcuts ----
   const handleDelete = useCallback(async () => {
@@ -144,11 +156,15 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
     clearSelection()
   }, [selectionState, clearSelection])
 
-  const handlePaste = useCallback(() => paste({
+  const handlePaste = useCallback(() => {
+    const stage = stageRef.current
+    if (!stage) return
     // centre of the visible area, offset by half an entity
-    x: (-viewport.x + width / 2) / stageScale - 100,
-    y: (-viewport.y + height / 2) / stageScale - 60,
-  }), [paste, viewport, width, height, stageScale])
+    paste({
+      x: (-stage.x() + width / 2) / stage.scaleX() - 100,
+      y: (-stage.y() + height / 2) / stage.scaleY() - 60,
+    })
+  }, [paste, stageRef, width, height])
 
   const handleSelectAll = useCallback(() => setSelectionState({
     selectedEntities: new Set(layers.currentEntities.map(e => e.id)),
@@ -170,20 +186,19 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
   })
 
   // ---- render ----
-  const worldLeft = -viewport.x / viewport.zoom
-  const worldTop = -viewport.y / viewport.zoom
-
   return (
-    <div className="w-full h-full bg-gray-50 overflow-hidden relative">
+    <div
+      className="w-full h-full bg-gray-50 overflow-hidden relative"
+      // Layer tint as CSS: free, and independent of pan/zoom. touch-action
+      // none hands every gesture on the canvas straight to our handlers
+      // (no browser pan/zoom arbitration delay on touch).
+      style={{ backgroundImage: `linear-gradient(${getLayerBackgroundColor(layer)}, ${getLayerBackgroundColor(layer)})`, touchAction: 'none' }}
+    >
       <Stage
         ref={stageRef}
         width={width}
         height={height}
-        x={viewport.x}
-        y={viewport.y}
-        scaleX={stageScale}
-        scaleY={stageScale}
-        draggable={isPanMode || currentTool.type === 'pan' || !rectangleSelection.isActive}
+        draggable={isPanMode || currentTool.type === 'pan' || !isRectangleSelecting}
         onDragEnd={handleStageDragEnd}
         onClick={interactions.handleStageClick}
         onMouseDown={interactions.handleStageMouseDown}
@@ -193,18 +208,10 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
         onContextMenu={interactions.handleStageContextMenu}
         style={{ cursor: isPanMode ? 'grab' : currentTool.cursor }}
       >
-        <Layer>
-          <CanvasGrid gridSettings={gridSettings} viewport={viewport} canvasWidth={width} canvasHeight={height} />
-
-          {/* Layer tint */}
-          <Rect
-            x={worldLeft - 5000}
-            y={worldTop - 5000}
-            width={(width + 10000) / viewport.zoom}
-            height={(height + 10000) / viewport.zoom}
-            fill={getLayerBackgroundColor(layer)}
-            listening={false}
-          />
+        {/* Static backdrop on its own canvas: grid and the ghosted other
+            layers. Never hit-tested, and not redrawn while a card is dragged. */}
+        <Layer listening={false}>
+          <CanvasGrid gridSettings={gridSettings} />
 
           {/* Every other layer, faded by distance; farther layers paint first */}
           {showOtherLayers && layers.otherLayers.map(other => (
@@ -217,17 +224,15 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
               reconciliationStates={reconciliationStates}
             />
           ))}
+        </Layer>
 
+        <Layer>
           {/* Current layer: connections behind entities */}
           {layers.currentConnections.map(connection => (
             <ConnectionPath
               key={connection.id}
               connection={connection}
               isSelected={selectionState.selectedConnections.has(connection.id)}
-              isDraggedConnection={
-                !!drag.draggedEntityId &&
-                (connection.fromEntityId === drag.draggedEntityId || connection.toEntityId === drag.draggedEntityId)
-              }
               onNavigateToEntity={onNavigateToEntity}
               currentLayer={layer}
               onClick={interactions.handleConnectionClick}
@@ -245,12 +250,11 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
               entity={entity}
               visual={getEntityVisual({
                 reconciliation: reconciliationStates.get(entity.id),
-                isSelected: selectionState.selectedEntities.has(entity.id),
+                isSelected,
                 isConnectionSource: connectionMode.isActive && connectionMode.fromEntityId === entity.id,
                 context: 'current',
               })}
               isSelected={isSelected}
-              isDragging={dragState.isDragging && dragState.entityId === entity.id}
               editingField={editingField}
               draft={textEditing.draftFor(entity.id)}
               isInteractable
@@ -284,34 +288,12 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
               strokeWidth={2}
               dash={[5, 5]}
               opacity={0.7}
+              listening={false}
             />
           )}
 
-          {rectangleSelection.isActive && rectangleSelection.startPosition && rectangleSelection.currentPosition && (
-            <Rect
-              x={Math.min(rectangleSelection.startPosition.x, rectangleSelection.currentPosition.x)}
-              y={Math.min(rectangleSelection.startPosition.y, rectangleSelection.currentPosition.y)}
-              width={Math.abs(rectangleSelection.currentPosition.x - rectangleSelection.startPosition.x)}
-              height={Math.abs(rectangleSelection.currentPosition.y - rectangleSelection.startPosition.y)}
-              fill="rgba(37, 99, 235, 0.1)"
-              stroke="#2563eb"
-              strokeWidth={1}
-              dash={[5, 5]}
-            />
-          )}
-
-          {snappingState.activeGuides.map(guide => (
-            <Line
-              key={guide.id}
-              points={guide.type === 'vertical'
-                ? [guide.position, worldTop, guide.position, worldTop + height / viewport.zoom]
-                : [worldLeft, guide.position, worldLeft + width / viewport.zoom, guide.position]}
-              stroke="#ff6b35"
-              strokeWidth={1 / viewport.zoom}
-              dash={[8 / viewport.zoom, 4 / viewport.zoom]}
-              opacity={0.8}
-            />
-          ))}
+          <SelectionRect />
+          <SnapGuides />
         </Layer>
       </Stage>
 

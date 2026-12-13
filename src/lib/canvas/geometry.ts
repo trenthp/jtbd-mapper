@@ -177,3 +177,57 @@ export function fitToEntities(
   const centerY = (minY + maxY) / 2
   return { scale, x: -centerX * scale + width / 2, y: -centerY * scale + height / 2 }
 }
+
+/** Round a position to the nearest grid intersection. */
+export function snapToGrid(position: Point, gridSize: number): Point {
+  return {
+    x: Math.round(position.x / gridSize) * gridSize,
+    y: Math.round(position.y / gridSize) * gridSize,
+  }
+}
+
+/** Visible world rectangle of a stage `width`×`height` pixels with transform (x, y, scale). */
+export function visibleWorldRect(
+  view: { x: number; y: number; scale: number },
+  width: number,
+  height: number
+): { left: number; top: number; right: number; bottom: number } {
+  return {
+    left: -view.x / view.scale,
+    top: -view.y / view.scale,
+    right: (width - view.x) / view.scale,
+    bottom: (height - view.y) / view.scale,
+  }
+}
+
+/**
+ * Grid line positions covering `rect`. When zoomed out far enough that lines
+ * would be closer than `minSpacingPx` on screen, every other line is dropped
+ * (repeatedly), so the line count stays bounded at any zoom.
+ */
+export function gridLines(
+  rect: { left: number; top: number; right: number; bottom: number },
+  gridSize: number,
+  scale: number,
+  minSpacingPx = 8
+): { step: number; xs: number[]; ys: number[] } {
+  let step = gridSize
+  while (step * scale < minSpacingPx) step *= 2
+  const xs: number[] = []
+  const ys: number[] = []
+  for (let x = Math.floor(rect.left / step) * step; x <= rect.right; x += step) xs.push(x)
+  for (let y = Math.floor(rect.top / step) * step; y <= rect.bottom; y += step) ys.push(y)
+  return { step, xs, ys }
+}
+
+/** Convert a client (viewport CSS pixel) point to world coordinates. */
+export function clientToWorld(
+  client: Point,
+  containerOrigin: Point,
+  view: { x: number; y: number; scale: number }
+): Point {
+  return {
+    x: (client.x - containerOrigin.x - view.x) / view.scale,
+    y: (client.y - containerOrigin.y - view.y) / view.scale,
+  }
+}

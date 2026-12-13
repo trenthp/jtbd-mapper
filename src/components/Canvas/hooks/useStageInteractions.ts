@@ -1,4 +1,4 @@
-import { RefObject, useCallback, useEffect, useState } from 'react'
+import { RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import Konva from 'konva'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useEntityStore } from '@/stores/entityStore'
@@ -22,22 +22,21 @@ interface Options {
  * Pointer interactions on the stage and entities that are not drags:
  * selection (click, ctrl-click, rubber-band), connection mode with a preview
  * line and magnetic connection points, hover state, and spacebar panning.
+ *
+ * Handlers read store state when they run rather than subscribing to it, so
+ * they keep their identity (memoised cards don't re-render) and a rubber-band
+ * drag doesn't re-render the canvas on every move.
  */
 export function useStageInteractions({ stageRef, currentEntities, isEditing, onCreateConnection }: Options) {
   const [connectionPreview, setConnectionPreview] = useState<{ from: Point; to: Point } | null>(null)
   const [hoveredConnectionPoint, setHoveredConnectionPoint] = useState<{ entityId: string; point: string } | null>(null)
   const [hoveredEntityId, setHoveredEntityId] = useState<string | null>(null)
 
-  const entities = useEntityStore(s => s.entities)
-  const selectionState = useCanvasStore(s => s.selectionState)
-  const connectionMode = useCanvasStore(s => s.connectionMode)
-  const rectangleSelection = useCanvasStore(s => s.rectangleSelection)
-  const dragState = useCanvasStore(s => s.dragState)
-  const currentTool = useCanvasStore(s => s.currentTool)
-  const isPanMode = useCanvasStore(s => s.isPanMode)
-  const setSelectionState = useCanvasStore(s => s.setSelectionState)
-  const setConnectionMode = useCanvasStore(s => s.setConnectionMode)
-  const setRectangleSelection = useCanvasStore(s => s.setRectangleSelection)
+  const latest = useRef({ currentEntities, onCreateConnection })
+  useEffect(() => {
+    latest.current = { currentEntities, onCreateConnection }
+  })
+
   const setIsPanMode = useCanvasStore(s => s.setIsPanMode)
 
   const pointerWorldPos = useCallback((): Point | null => {
@@ -47,9 +46,9 @@ export function useStageInteractions({ stageRef, currentEntities, isEditing, onC
   }, [stageRef])
 
   const exitConnectionMode = useCallback(() => {
-    setConnectionMode({ isActive: false, fromEntityId: undefined })
+    useCanvasStore.getState().setConnectionMode({ isActive: false, fromEntityId: undefined })
     setConnectionPreview(null)
-  }, [setConnectionMode])
+  }, [])
 
   // ---- spacebar pan mode ----
   useEffect(() => {
@@ -79,10 +78,11 @@ export function useStageInteractions({ stageRef, currentEntities, isEditing, onC
   // ---- entity click / connection mode ----
   const handleEntityClick = useCallback((entityId: string, e: Konva.KonvaEventObject<MouseEvent>) => {
     const multiSelect = e.evt.ctrlKey || e.evt.metaKey
+    const { connectionMode, selectionState, setConnectionMode, setSelectionState } = useCanvasStore.getState()
 
     if (connectionMode.isActive) {
       if (connectionMode.fromEntityId && connectionMode.fromEntityId !== entityId) {
-        onCreateConnection(connectionMode.fromEntityId, entityId)
+        latest.current.onCreateConnection(connectionMode.fromEntityId, entityId)
         exitConnectionMode()
       } else {
         setConnectionMode({ fromEntityId: entityId })
@@ -97,10 +97,11 @@ export function useStageInteractions({ stageRef, currentEntities, isEditing, onC
       selectedEntities: selected,
       selectedConnections: multiSelect ? selectionState.selectedConnections : new Set(),
     })
-  }, [connectionMode, selectionState, onCreateConnection, exitConnectionMode, setConnectionMode, setSelectionState])
+  }, [exitConnectionMode])
 
   const handleConnectionClick = useCallback((connectionId: string, e: Konva.KonvaEventObject<MouseEvent>) => {
     const multiSelect = e.evt.ctrlKey || e.evt.metaKey
+    const { selectionState, setSelectionState } = useCanvasStore.getState()
     const selected = multiSelect ? new Set(selectionState.selectedConnections) : new Set<string>()
     if (selected.has(connectionId)) selected.delete(connectionId)
     else selected.add(connectionId)
@@ -108,18 +109,20 @@ export function useStageInteractions({ stageRef, currentEntities, isEditing, onC
       selectedConnections: selected,
       selectedEntities: multiSelect ? selectionState.selectedEntities : new Set(),
     })
-  }, [selectionState, setSelectionState])
+  }, [])
 
   // ---- connection points (magnetic preview) ----
   const handleConnectionPointHover = useCallback((entityId: string, point: string) => {
+    const { connectionMode } = useCanvasStore.getState()
     if (!connectionMode.isActive || connectionMode.fromEntityId === entityId) return
     setHoveredConnectionPoint({ entityId, point })
+    const entities = useEntityStore.getState().entities
     const target = entities.get(entityId)
     const from = connectionMode.fromEntityId ? entities.get(connectionMode.fromEntityId) : undefined
     if (target && from) {
       setConnectionPreview({ from: entityCenter(from), to: getConnectionPointPosition(target, point) })
     }
-  }, [connectionMode, entities])
+  }, [])
 
   const handleConnectionPointLeave = useCallback(() => setHoveredConnectionPoint(null), [])
   const handleEntityHover = useCallback((entityId: string) => setHoveredEntityId(entityId), [])
@@ -128,24 +131,28 @@ export function useStageInteractions({ stageRef, currentEntities, isEditing, onC
   // ---- stage background ----
   const handleStageClick = useCallback((e: Konva.KonvaEventObject<MouseEvent>) => {
     if (e.target !== stageRef.current) return
+    const { connectionMode, rectangleSelection, setSelectionState } = useCanvasStore.getState()
     if (connectionMode.isActive) exitConnectionMode()
     else if (!rectangleSelection.isActive) {
       setSelectionState({ selectedEntities: new Set(), selectedConnections: new Set() })
     }
-  }, [stageRef, connectionMode.isActive, rectangleSelection.isActive, exitConnectionMode, setSelectionState])
+  }, [stageRef, exitConnectionMode])
 
   const handleStageMouseMove = useCallback(() => {
-    const world = pointerWorldPos()
-    if (!world) return
+    const { connectionMode, rectangleSelection, setRectangleSelection } = useCanvasStore.getState()
     if (connectionMode.isActive && connectionMode.fromEntityId) {
-      const from = entities.get(connectionMode.fromEntityId)
-      if (from) setConnectionPreview({ from: entityCenter(from), to: world })
+      const world = pointerWorldPos()
+      const from = useEntityStore.getState().entities.get(connectionMode.fromEntityId)
+      if (world && from) setConnectionPreview({ from: entityCenter(from), to: world })
     } else if (rectangleSelection.isActive && rectangleSelection.startPosition) {
-      setRectangleSelection({ currentPosition: world })
+      // Only the rubber band itself (SelectionRect) re-renders
+      const world = pointerWorldPos()
+      if (world) setRectangleSelection({ currentPosition: world })
     }
-  }, [pointerWorldPos, connectionMode, entities, rectangleSelection, setRectangleSelection])
+  }, [pointerWorldPos])
 
   const handleStageMouseDown = useCallback((e: Konva.KonvaEventObject<MouseEvent>) => {
+    const { isPanMode, currentTool, connectionMode, dragState, setRectangleSelection } = useCanvasStore.getState()
     const panning = isPanMode || currentTool.type === 'pan' || e.evt.button === 1
     if (panning) {
       document.body.style.cursor = 'grabbing'
@@ -156,19 +163,20 @@ export function useStageInteractions({ stageRef, currentEntities, isEditing, onC
       const world = pointerWorldPos()
       if (world) setRectangleSelection({ isActive: true, startPosition: world, currentPosition: world })
     }
-  }, [isPanMode, currentTool.type, stageRef, connectionMode.isActive, dragState.isDragging, pointerWorldPos, setRectangleSelection])
+  }, [stageRef, pointerWorldPos])
 
   const handleStageMouseUp = useCallback(() => {
+    const { isPanMode, currentTool, rectangleSelection, setSelectionState, setRectangleSelection } = useCanvasStore.getState()
     document.body.style.cursor = isPanMode || currentTool.type === 'pan' ? 'grab' : 'default'
     const { isActive, startPosition, currentPosition } = rectangleSelection
     if (isActive && startPosition && currentPosition) {
       setSelectionState({
-        selectedEntities: new Set(entitiesIntersectingRect(currentEntities, startPosition, currentPosition)),
+        selectedEntities: new Set(entitiesIntersectingRect(latest.current.currentEntities, startPosition, currentPosition)),
         selectedConnections: new Set(),
       })
       setRectangleSelection({ isActive: false, startPosition: undefined, currentPosition: undefined })
     }
-  }, [isPanMode, currentTool.type, rectangleSelection, currentEntities, setSelectionState, setRectangleSelection])
+  }, [])
 
   const handleStageContextMenu = useCallback((e: Konva.KonvaEventObject<PointerEvent>) => {
     e.evt.preventDefault()

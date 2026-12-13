@@ -41,6 +41,19 @@ export interface EntityVisualInput {
   context: LayerContext
 }
 
+// Each variant is a constant so that a card's `visual` prop keeps its identity
+// between renders and memoised cards can skip re-rendering.
+const VISUALS = {
+  source: { borderColor: '#10b981', borderStyle: 'solid', opacity: 1, highlight: true },
+  needsAttention: { borderColor: '#ff6b6b', borderStyle: 'dashed', opacity: 1, highlight: true },
+  needsAttentionOther: { borderColor: '#ff6b6b', borderStyle: 'dashed', opacity: 1, highlight: false },
+  // Stronger amber than the old #ffd93d, which vanished on yellow cards.
+  // Flagged cards stay opaque: translucency now means "another layer".
+  downstream: { borderColor: '#f59e0b', borderStyle: 'dotted', opacity: 1, highlight: false },
+  selected: { borderColor: '#2563eb', borderStyle: 'solid', opacity: 1, highlight: true },
+  plain: { borderColor: '#4ecdc4', borderStyle: 'solid', opacity: 1, highlight: false },
+} as const satisfies Record<string, EntityVisualStyle>
+
 /** Border/opacity for an entity node given its reconciliation state and context. */
 export function getEntityVisual({
   reconciliation,
@@ -49,34 +62,13 @@ export function getEntityVisual({
   context,
 }: EntityVisualInput): EntityVisualStyle {
   const isCurrent = context === 'current'
-
-  if (isConnectionSource && isCurrent) {
-    return { borderColor: '#10b981', borderStyle: 'solid', opacity: 1, highlight: true }
-  }
-
+  if (isConnectionSource && isCurrent) return VISUALS.source
   switch (reconciliation?.state ?? ReconciliationState.SYNCED) {
     case ReconciliationState.NEEDS_ATTENTION:
-      return {
-        borderColor: '#ff6b6b',
-        borderStyle: 'dashed',
-        opacity: 1,
-        highlight: isCurrent,
-      }
+      return isCurrent ? VISUALS.needsAttention : VISUALS.needsAttentionOther
     case ReconciliationState.DOWNSTREAM_IMPACT:
-      return {
-        // Stronger amber than the old #ffd93d, which vanished on yellow cards.
-        // Flagged cards stay opaque: translucency now means "another layer".
-        borderColor: '#f59e0b',
-        borderStyle: 'dotted',
-        opacity: 1,
-        highlight: false,
-      }
+      return VISUALS.downstream
     default:
-      return {
-        borderColor: isSelected && isCurrent ? '#2563eb' : '#4ecdc4',
-        borderStyle: 'solid',
-        opacity: 1,
-        highlight: isCurrent && isSelected,
-      }
+      return isSelected && isCurrent ? VISUALS.selected : VISUALS.plain
   }
 }

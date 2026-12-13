@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { Group, Rect, Text, Circle } from 'react-konva'
 import Konva from 'konva'
 import { EntityWithRelations, EntityVisual } from '@/lib/types'
@@ -9,6 +9,7 @@ import {
   cardLayout, cardFieldAt, BODY_FONT, CARD_FONT_FAMILY, DETAILS_BUTTON, TITLE_FONT,
 } from '@/lib/canvas/cardLayout'
 import { installKonvaTextMeasure } from './textMeasure'
+import { useDragStore, selectDragOffset } from '@/stores/dragStore'
 
 // Measure card text with Konva from here on, so layout matches what is drawn.
 installKonvaTextMeasure()
@@ -24,7 +25,6 @@ interface EntityNodeProps {
     highlight: boolean
   }
   isSelected: boolean
-  isDragging: boolean
   /** The text box being edited in place (its text is drawn by the HTML overlay instead). */
   editingField?: CardTextField | null
   /** Unsaved text to lay out and draw in place of the stored value. */
@@ -44,7 +44,8 @@ interface EntityNodeProps {
   onMouseLeave?: () => void
   onClick: (entityId: string, e: Konva.KonvaEventObject<MouseEvent>) => void
   onDragStart: (entityId: string) => boolean
-  onDrag?: (entityId: string, position: { x: number, y: number }, altKey?: boolean) => void
+  /** Called on every drag move of this card; returns where to draw it (e.g. snapped). */
+  onDrag?: (entityId: string, position: { x: number, y: number }, altKey?: boolean) => { x: number, y: number }
   onDragEnd: (entityId: string, position: { x: number, y: number }) => void
 }
 
@@ -60,8 +61,12 @@ const DASHES: Record<'solid' | 'dashed' | 'dotted', number[]> = {
  * A card on the canvas: title and description only, never truncated (the
  * card grows to fit). Type is conveyed by the card colour; connection handles
  * appear only in Connect mode; the details button opens the inspector.
+ *
+ * Memoised: the canvas passes stable callbacks and constant visuals, so a
+ * card re-renders only when its own props change. While it is part of a
+ * drag it also follows the transient drag offset (see stores/dragStore).
  */
-export function EntityNode({
+export const EntityNode = memo(function EntityNode({
   entity,
   visual,
   isSelected,
@@ -84,6 +89,9 @@ export function EntityNode({
   onDragEnd
 }: EntityNodeProps) {
   const isEditing = editingField !== null
+  // Non-null only while this card is being dragged (alone or with the selection)
+  const dragOffset = useDragStore(selectDragOffset(entity.id))
+  const isDragging = dragOffset !== null
 
   const handleDragStart = (e: Konva.KonvaEventObject<DragEvent>) => {
     if (!onDragStart(entity.id)) {
@@ -92,12 +100,14 @@ export function EntityNode({
     }
   }
 
-  const handleDrag = (e: Konva.KonvaEventObject<DragEvent>) => {
-    onDrag?.(entity.id, { x: e.target.x(), y: e.target.y() }, e.evt?.altKey ?? false)
+  const handleDragMove = (e: Konva.KonvaEventObject<DragEvent>) => {
+    if (!onDrag) return
+    const node = e.target
+    const next = onDrag(entity.id, { x: node.x(), y: node.y() }, e.evt?.altKey ?? false)
+    if (next.x !== node.x() || next.y !== node.y()) node.position(next)
   }
 
   const handleDragEnd = (e: Konva.KonvaEventObject<DragEvent>) => {
-    if (isEditing) return
     onDragEnd(entity.id, { x: e.target.x(), y: e.target.y() })
   }
 
@@ -123,11 +133,11 @@ export function EntityNode({
 
   return (
     <Group
-      x={entity.positionX}
-      y={entity.positionY}
+      x={entity.positionX + (dragOffset?.x ?? 0)}
+      y={entity.positionY + (dragOffset?.y ?? 0)}
       draggable={isInteractable && !isEditing}
       onDragStart={isInteractable ? handleDragStart : undefined}
-      onDrag={isInteractable ? handleDrag : undefined}
+      onDragMove={isInteractable ? handleDragMove : undefined}
       onDragEnd={isInteractable ? handleDragEnd : undefined}
       onClick={isInteractable ? (e) => onClick(entity.id, e) : undefined}
       onTap={isInteractable ? (e) => onClick(entity.id, e as unknown as Konva.KonvaEventObject<MouseEvent>) : undefined}
@@ -147,7 +157,12 @@ export function EntityNode({
         dash={isEditing ? [] : DASHES[visual.borderStyle]}
         cornerRadius={CORNER_RADIUS}
         opacity={visual.opacity}
-        shadowEnabled={isInteractable && (isSelected || visual.highlight || isEditing || isHovered)}
+        // Fill + stroke under a translucent (ghosted) layer would otherwise
+        // be drawn through an offscreen buffer for every card, every frame
+        perfectDrawEnabled={false}
+        shadowForStrokeEnabled={false}
+        // Shadows are costly to redraw; skip them while the card is moving
+        shadowEnabled={isInteractable && !isDragging && (isSelected || visual.highlight || isEditing || isHovered)}
         shadowColor={isEditing ? 'rgba(59, 130, 246, 0.4)' : isHovered ? 'rgba(0, 0, 0, 0.2)' : 'rgba(0, 0, 0, 0.3)'}
         shadowBlur={isEditing ? 12 : isSelected ? 8 : isHovered ? 6 : 4}
         shadowOffset={isHovered ? { x: 0, y: 4 } : { x: 2, y: 2 }}
@@ -166,6 +181,8 @@ export function EntityNode({
           fontStyle="bold"
           fill="#111827" // gray-900
           wrap="word"
+          listening={false}
+          perfectDrawEnabled={false}
         />
       )}
 
@@ -181,6 +198,8 @@ export function EntityNode({
           fontFamily={CARD_FONT_FAMILY}
           fill="#374151" // gray-700
           wrap="word"
+          listening={false}
+          perfectDrawEnabled={false}
         />
       )}
 
@@ -204,7 +223,7 @@ export function EntityNode({
       ))}
     </Group>
   )
-}
+})
 
 /** Small "⋯" button that opens the inspector for the card. */
 function DetailsButton({ x, y, onPress }: { x: number; y: number; onPress: () => void }) {

@@ -11,6 +11,10 @@ import {
   fitToEntities,
   stageToWorld,
   worldToStage,
+  snapToGrid,
+  visibleWorldRect,
+  gridLines,
+  clientToWorld,
 } from './geometry'
 
 function at(id: string, x: number, y: number): EntityWithRelations {
@@ -139,5 +143,32 @@ describe('stageToWorld / worldToStage', () => {
     const world = { x: 30, y: -10 }
     expect(stageToWorld(stage, worldToStage(stage, world))).toEqual(world)
     expect(stageToWorld(stage, { x: 100, y: 50 })).toEqual({ x: 0, y: 0 })
+  })
+})
+
+describe('grid and coordinate helpers', () => {
+  it('snapToGrid rounds to the nearest intersection', () => {
+    expect(snapToGrid({ x: 29, y: -11 }, 20)).toEqual({ x: 20, y: -20 })
+  })
+
+  it('visibleWorldRect inverts the stage transform', () => {
+    expect(visibleWorldRect({ x: -100, y: 50, scale: 2 }, 400, 300)).toEqual({ left: 50, top: -25, right: 250, bottom: 125 })
+  })
+
+  it('gridLines covers the rect at the grid size', () => {
+    const { step, xs, ys } = gridLines({ left: -5, top: 0, right: 45, bottom: 20 }, 20, 1)
+    expect(step).toBe(20)
+    expect(xs).toEqual([-20, 0, 20, 40])
+    expect(ys).toEqual([0, 20])
+  })
+
+  it('gridLines thins out when zoomed out, keeping the count bounded', () => {
+    const { step, xs } = gridLines({ left: 0, top: 0, right: 10000, bottom: 10000 }, 20, 0.1)
+    expect(step * 0.1).toBeGreaterThanOrEqual(8)
+    expect(xs.length).toBeLessThan(200)
+  })
+
+  it('clientToWorld subtracts the container origin then inverts the transform', () => {
+    expect(clientToWorld({ x: 210, y: 120 }, { x: 10, y: 20 }, { x: 100, y: 0, scale: 2 })).toEqual({ x: 50, y: 50 })
   })
 })
