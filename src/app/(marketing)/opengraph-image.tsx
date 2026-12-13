@@ -29,7 +29,7 @@ async function archivo(weight: 700 | 900, text: string): Promise<ArrayBuffer | n
 export default async function OpengraphImage() {
   const [black, bold] = await Promise.all([
     archivo(900, `Throughline${HEADLINE}`),
-    archivo(700, `${LABELS.join('')}${SITE_TAGLINE}0123456789`),
+    archivo(700, `${LABELS.join('')}${SITE_TAGLINE}.0123456789`),
   ])
   const fonts = [
     ...(black ? [{ name: 'Archivo', data: black, weight: 900 as const, style: 'normal' as const }] : []),
@@ -57,7 +57,7 @@ export default async function OpengraphImage() {
           <div style={{ marginTop: 36, fontSize: 76, lineHeight: 0.98, letterSpacing: -2.5, fontWeight: 900 }}>
             {HEADLINE}
           </div>
-          <div style={{ marginTop: 36, fontSize: 26, fontWeight: 700, color: '#3a3a3a' }}>{SITE_TAGLINE}.</div>
+          <div style={{ marginTop: 36, fontSize: 26, fontWeight: 700, color: '#3a3a3a' }}>{`${SITE_TAGLINE}.`}</div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', width: 330, border: `4px solid ${INK}` }}>
           {LAYERS_TOP_DOWN.map((l, i) => (
