@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { Entity } from '@prisma/client'
-import { diffTrackedFields, downstreamOf, neighboursOf, deletionImpact, Edge } from './impact'
+import { diffTrackedFields, downstreamOf, neighboursOf, deletionImpact, untracedEntityIds, Edge } from './impact'
 
 // Helpers -------------------------------------------------------------
 
@@ -138,5 +138,85 @@ describe('deletionImpact', () => {
 
   it('is empty for an isolated entity', () => {
     expect(deletionImpact(job, [edge(spec, flow)])).toEqual([])
+  })
+})
+
+describe('untracedEntityIds', () => {
+  const n = (id: string, layer: number) => ({ id, layer })
+  const c = (from: string, to: string, type = 'SUPPORTS') => ({ fromEntityId: from, toEntityId: to, connectionType: type })
+  const sorted = (s: Set<string>) => Array.from(s).sort()
+
+  it('empty graph: nothing is untraced', () => {
+    expect(untracedEntityIds([], []).size).toBe(0)
+  })
+
+  it('layer-1 cards are never untraced, even alone', () => {
+    expect(untracedEntityIds([n('a', 1), n('b', 1)], []).size).toBe(0)
+  })
+
+  it('an unconnected card above the foundation is untraced', () => {
+    expect(sorted(untracedEntityIds([n('a', 1), n('s', 2), n('i', 3), n('u', 4)], []))).toEqual(['i', 's', 'u'])
+  })
+
+  it('a direct connection down to layer 1 traces, in either direction', () => {
+    expect(untracedEntityIds([n('a', 1), n('s', 2)], [c('s', 'a')]).size).toBe(0)
+    expect(untracedEntityIds([n('a', 1), n('s', 2)], [c('a', 's')]).size).toBe(0)
+  })
+
+  it('chains through same-layer hops', () => {
+    const entities = [n('a', 1), n('s1', 2), n('s2', 2), n('s3', 2)]
+    expect(untracedEntityIds(entities, [c('s3', 's2'), c('s2', 's1'), c('s1', 'a')]).size).toBe(0)
+  })
+
+  it('multi-layer chains: 4 → 3 → 2 → 1 traces every card', () => {
+    const entities = [n('a', 1), n('s', 2), n('i', 3), n('u', 4)]
+    expect(untracedEntityIds(entities, [c('u', 'i'), c('i', 's'), c('s', 'a')]).size).toBe(0)
+  })
+
+  it('a break anywhere in the chain leaves everything above it untraced', () => {
+    const entities = [n('a', 1), n('s', 2), n('i', 3), n('u', 4)]
+    expect(sorted(untracedEntityIds(entities, [c('u', 'i'), c('i', 's')]))).toEqual(['i', 's', 'u'])
+  })
+
+  it('a chain may not step up a layer on the way down', () => {
+    // s2 → i → s1 → a: s2's only route climbs to layer 3 first
+    const entities = [n('a', 1), n('s1', 2), n('s2', 2), n('i', 3)]
+    const untraced = untracedEntityIds(entities, [c('s2', 'i'), c('i', 's1'), c('s1', 'a')])
+    expect(sorted(untraced)).toEqual(['s2'])
+  })
+
+  it('a connection to another untraced card on the layer below does not trace', () => {
+    const entities = [n('a', 1), n('s', 2), n('i', 3)]
+    expect(sorted(untracedEntityIds(entities, [c('i', 's')]))).toEqual(['i', 's'])
+  })
+
+  it('CONFLICTS_WITH does not count as tracing', () => {
+    const entities = [n('a', 1), n('s', 2), n('s2', 2)]
+    expect(sorted(untracedEntityIds(entities, [c('s', 'a', 'CONFLICTS_WITH')]))).toEqual(['s', 's2'])
+    // nor as a same-layer hop
+    expect(sorted(untracedEntityIds(entities, [c('s', 'a'), c('s2', 's', 'CONFLICTS_WITH')]))).toEqual(['s2'])
+  })
+
+  it('every other connection type traces', () => {
+    for (const type of ['SUPPORTS', 'DERIVES_FROM', 'INFORMS']) {
+      expect(untracedEntityIds([n('a', 1), n('s', 2)], [c('s', 'a', type)]).size).toBe(0)
+    }
+  })
+
+  it('is safe on cycles, traced or not', () => {
+    const entities = [n('a', 1), n('s1', 2), n('s2', 2), n('s3', 2), n('i1', 3), n('i2', 3)]
+    const cycle = [c('s1', 's2'), c('s2', 's3'), c('s3', 's1'), c('i1', 'i2'), c('i2', 'i1')]
+    expect(sorted(untracedEntityIds(entities, cycle))).toEqual(['i1', 'i2', 's1', 's2', 's3'])
+    const tracedCycle = [...cycle, c('s2', 'a'), c('i2', 's3')]
+    expect(untracedEntityIds(entities, tracedCycle).size).toBe(0)
+  })
+
+  it('ignores connections to cards that are not in the set', () => {
+    expect(sorted(untracedEntityIds([n('s', 2)], [c('s', 'gone')]))).toEqual(['s'])
+  })
+
+  it('a layer-3 card cannot trace straight to layer 1', () => {
+    // Not a valid connection on the server, but the walk must not accept it either
+    expect(sorted(untracedEntityIds([n('a', 1), n('i', 3)], [c('i', 'a')]))).toEqual(['i'])
   })
 })

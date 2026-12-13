@@ -65,7 +65,7 @@ describe('snapDragPosition', () => {
 
   it('aligns with cards outside the drag group only', () => {
     // b is in the group: aligning with its stale position would be wrong
-    const nearB = { x: 303, y: 500 }
+    const nearB = { x: 303, y: 700 }
     expect(snapDragPosition(g, a, nearB, { grid: null, alignDistance: 10, others: [a, b, c] }).snappedPosition)
       .toEqual(nearB)
     // c is not: left edges align

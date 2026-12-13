@@ -52,29 +52,29 @@ export function ConnectStatus() {
     >
       {notice && (
         <div
-          className={`pointer-events-auto flex items-center gap-3 max-w-full rounded-lg px-3 py-2 text-sm shadow-lg text-white ${
-            notice.kind === 'error' ? 'bg-red-600' : 'bg-gray-900'
+          className={`pointer-events-auto flex items-center gap-3 max-w-full border-2 px-3 py-2 text-sm text-white ${
+            notice.kind === 'error' ? 'bg-danger border-danger' : 'bg-ink border-ink'
           }`}
           role={notice.kind === 'error' ? 'alert' : 'status'}
         >
           {notice.kind === 'connected' ? (
             <span className="flex items-center gap-1 min-w-0">
-              <span className="shrink-0">Connected</span>
-              <span className="truncate max-w-[8rem] sm:max-w-[12rem] font-medium">{notice.from}</span>
-              <span className="shrink-0" aria-label="to">→</span>
-              <span className="truncate max-w-[8rem] sm:max-w-[12rem] font-medium">{notice.to}</span>
+              <span className="shrink-0 mono-label">Connected</span>
+              <span className="truncate max-w-[8rem] sm:max-w-[12rem] font-bold">{notice.from}</span>
+              <span className="shrink-0 font-mono" aria-label="to">→</span>
+              <span className="truncate max-w-[8rem] sm:max-w-[12rem] font-bold">{notice.to}</span>
             </span>
           ) : (
             <span className="min-w-0">{notice.text}</span>
           )}
           {notice.kind === 'connected' && canUndo && (
-            <button onClick={undo} className="shrink-0 font-semibold text-blue-300 hover:text-blue-200 px-1 -my-1 py-1">
+            <button onClick={undo} className="shrink-0 mono-label border-2 border-white px-2 py-1 -my-1 hover:bg-white hover:text-ink">
               Undo
             </button>
           )}
           <button
             onClick={() => clearNotice(notice.id)}
-            className="shrink-0 -mr-1 p-1 text-white/70 hover:text-white"
+            className="shrink-0 -mr-1 p-1 text-white hover:bg-white hover:text-ink"
             aria-label="Dismiss"
           >
             <X className="h-4 w-4" />
@@ -83,12 +83,13 @@ export function ConnectStatus() {
       )}
 
       {status && (
-        <div className="pointer-events-auto flex items-center gap-2 max-w-full rounded-full bg-blue-600 text-white pl-3.5 pr-1.5 py-1.5 text-sm font-medium shadow-lg">
-          <span className="truncate">{status}</span>
+        <div className="pointer-events-auto flex items-center gap-2 max-w-full border-2 border-ink bg-white text-ink pl-3 pr-1 py-1">
+          <span aria-hidden className="h-2.5 w-2.5 shrink-0 bg-ink" />
+          <span className="truncate mono-label">{status}</span>
           {isConnectMode && (
             <button
               onClick={() => cancelConnecting()}
-              className="shrink-0 inline-flex items-center justify-center h-7 w-7 rounded-full hover:bg-blue-500"
+              className="shrink-0 inline-flex items-center justify-center h-7 w-7 hover:bg-ink hover:text-paper"
               aria-label={sourceId ? 'Cancel this connection' : 'Leave Connect mode'}
               title={sourceId ? 'Cancel (Esc)' : 'Leave Connect mode (Esc)'}
             >

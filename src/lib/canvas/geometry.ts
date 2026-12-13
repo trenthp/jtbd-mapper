@@ -231,3 +231,126 @@ export function clientToWorld(
     y: (client.y - containerOrigin.y - view.y) / view.scale,
   }
 }
+
+// ---- connection routing ----
+
+export type Side = 'left' | 'right' | 'top' | 'bottom'
+
+export interface Box {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export interface RouteEnd extends Point {
+  side: Side
+}
+
+/** A connection drawn as one cubic Bézier curve from `from` to `to`. */
+export interface ConnectionRoute {
+  from: RouteEnd
+  to: RouteEnd
+  c1: Point
+  c2: Point
+}
+
+/** A card's box in world coordinates (height follows its content). */
+export function entityBox(entity: Positioned): Box {
+  return { x: entity.positionX, y: entity.positionY, width: ENTITY_WIDTH, height: entityHeight(entity) }
+}
+
+/** A zero-size box at `p`, for routing to the pointer. */
+export function pointBox(p: Point): Box {
+  return { x: p.x, y: p.y, width: 0, height: 0 }
+}
+
+export function sideMidpoint(box: Box, side: Side): Point {
+  switch (side) {
+    case 'left': return { x: box.x, y: box.y + box.height / 2 }
+    case 'right': return { x: box.x + box.width, y: box.y + box.height / 2 }
+    case 'top': return { x: box.x + box.width / 2, y: box.y }
+    case 'bottom': return { x: box.x + box.width / 2, y: box.y + box.height }
+  }
+}
+
+const NORMALS: Record<Side, Point> = {
+  left: { x: -1, y: 0 },
+  right: { x: 1, y: 0 },
+  top: { x: 0, y: -1 },
+  bottom: { x: 0, y: 1 },
+}
+
+/**
+ * Which side of `a` a connection leaves by and which side of `b` it enters
+ * by. Compares the gaps between the boxes: when they are further apart
+ * vertically than horizontally the line runs bottom → top (or top →
+ * bottom), otherwise right → left (or left → right). Gaps rather than centre
+ * distances, because cards are much wider than tall: a card diagonally above
+ * another still connects top/bottom. Overlapping boxes (both gaps negative)
+ * pick the axis that overlaps least; a tie goes horizontal.
+ */
+export function connectionSides(a: Box, b: Box): { from: Side; to: Side } {
+  const ax = a.x + a.width / 2, ay = a.y + a.height / 2
+  const bx = b.x + b.width / 2, by = b.y + b.height / 2
+  const gapX = Math.abs(bx - ax) - (a.width + b.width) / 2
+  const gapY = Math.abs(by - ay) - (a.height + b.height) / 2
+  if (gapY > gapX) return by >= ay ? { from: 'bottom', to: 'top' } : { from: 'top', to: 'bottom' }
+  return bx >= ax ? { from: 'right', to: 'left' } : { from: 'left', to: 'right' }
+}
+
+/** How far the control points reach out of each side: half the span along that axis, within limits. */
+function controlReach(from: Point, to: Point, side: Side): number {
+  const span = side === 'left' || side === 'right' ? Math.abs(to.x - from.x) : Math.abs(to.y - from.y)
+  return Math.min(160, Math.max(24, span / 2))
+}
+
+/**
+ * The curve between two boxes: leaves `a` and enters `b` at the midpoints
+ * of the sides `connectionSides` chooses, each end leaving its side at a
+ * right angle. Pass `pointBox(p)` as `b` to route to a free point (the
+ * pointer, while connecting).
+ */
+export function connectionRoute(a: Box, b: Box): ConnectionRoute {
+  const sides = connectionSides(a, b)
+  const p0 = sideMidpoint(a, sides.from)
+  const p3 = sideMidpoint(b, sides.to)
+  const d = controlReach(p0, p3, sides.from)
+  const n0 = NORMALS[sides.from], n3 = NORMALS[sides.to]
+  return {
+    from: { ...p0, side: sides.from },
+    to: { ...p3, side: sides.to },
+    c1: { x: p0.x + n0.x * d, y: p0.y + n0.y * d },
+    c2: { x: p3.x + n3.x * d, y: p3.y + n3.y * d },
+  }
+}
+
+/** The route as Konva points for a `bezier` Line: start, two controls, end. */
+export function routePoints(r: ConnectionRoute): number[] {
+  return [r.from.x, r.from.y, r.c1.x, r.c1.y, r.c2.x, r.c2.y, r.to.x, r.to.y]
+}
+
+/** Point on the route at `t` (0 = start, 1 = end). */
+export function routePointAt(r: ConnectionRoute, t: number): Point {
+  const u = 1 - t
+  const a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t
+  return {
+    x: a * r.from.x + b * r.c1.x + c * r.c2.x + d * r.to.x,
+    y: a * r.from.y + b * r.c1.y + c * r.c2.y + d * r.to.y,
+  }
+}
+
+/** Unit direction of travel along the route at `t` (towards the end). */
+export function routeDirectionAt(r: ConnectionRoute, t: number): Point {
+  const u = 1 - t
+  let x = 3 * u * u * (r.c1.x - r.from.x) + 6 * u * t * (r.c2.x - r.c1.x) + 3 * t * t * (r.to.x - r.c2.x)
+  let y = 3 * u * u * (r.c1.y - r.from.y) + 6 * u * t * (r.c2.y - r.c1.y) + 3 * t * t * (r.to.y - r.c2.y)
+  const len = Math.hypot(x, y)
+  if (len < 1e-9) {
+    x = r.to.x - r.from.x
+    y = r.to.y - r.from.y
+    const l2 = Math.hypot(x, y) || 1
+    return { x: x / l2, y: y / l2 }
+  }
+  return { x: x / len, y: y / len }
+}

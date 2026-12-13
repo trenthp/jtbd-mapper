@@ -52,7 +52,7 @@ export function ProjectCanvas({ currentLayer, onCreateEntity, onCreateConnection
           onNavigateToEntity={onNavigateToEntity}
         />
       ) : (
-        <div className="w-full h-full bg-gray-50 flex items-center justify-center text-gray-500">Loading canvas…</div>
+        <div className="w-full h-full bg-paper flex items-center justify-center mono-label text-ink-soft">Loading canvas…</div>
       )}
       <LayerNav />
       <CanvasToolStrip onCreateEntity={createAtCenter} />

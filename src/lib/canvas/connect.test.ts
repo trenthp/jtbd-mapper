@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   layersConnectable, areConnected, connectBlocker, validConnectTargets, inPaintOrder,
-  cardAt, anchors, nearestAnchor, previewLine, localAnchors,
+  cardAt, anchors, nearestAnchor, previewRoute, localAnchors,
 } from './connect'
 import { ENTITY_WIDTH, ENTITY_HEIGHT } from './geometry'
 
@@ -91,15 +91,25 @@ describe('anchors and the preview line', () => {
     expect(nearestAnchor(a1, { x: 100, y: 900 }).side).toBe('bottom')
   })
 
-  it('line runs from the source side facing the pointer to the pointer', () => {
-    const { from, to } = previewLine(a1, { x: 800, y: 60 }, null)
-    expect(from).toEqual({ x: ENTITY_WIDTH, y: ENTITY_HEIGHT / 2 })
-    expect(to).toEqual({ x: 800, y: 60 })
+  it('the preview runs from the source side facing the pointer to the pointer', () => {
+    const { from, to } = previewRoute(a1, { x: 800, y: 60 }, null)
+    expect(from).toEqual({ side: 'right', x: ENTITY_WIDTH, y: ENTITY_HEIGHT / 2 })
+    expect(to).toMatchObject({ x: 800, y: 60 })
   })
 
-  it('over a target, the line ends on the target side facing the source', () => {
-    const { from, to } = previewLine(a1, { x: 350, y: 30 }, b1)
-    expect(to).toEqual({ x: 300, y: ENTITY_HEIGHT / 2 })
-    expect(from).toEqual({ x: ENTITY_WIDTH, y: ENTITY_HEIGHT / 2 })
+  it('the preview leaves from the bottom when the pointer is well below', () => {
+    const { from, to } = previewRoute(a1, { x: 150, y: 700 }, null)
+    expect(from).toEqual({ side: 'bottom', x: ENTITY_WIDTH / 2, y: ENTITY_HEIGHT })
+    expect(to).toMatchObject({ x: 150, y: 700 })
+  })
+
+  it('over a target, the preview ends on the target side facing the source', () => {
+    const { from, to } = previewRoute(a1, { x: 350, y: 30 }, b1)
+    expect(to).toEqual({ side: 'left', x: 300, y: ENTITY_HEIGHT / 2 })
+    expect(from).toEqual({ side: 'right', x: ENTITY_WIDTH, y: ENTITY_HEIGHT / 2 })
+    // A target on the next layer up, directly above: top to bottom
+    const up = previewRoute(c2, { x: 0, y: 0 }, a1)
+    expect(up.from.side).toBe('top')
+    expect(up.to.side).toBe('bottom')
   })
 })

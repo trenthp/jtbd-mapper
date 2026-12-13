@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { Entity, LayerConnection, ReconciliationStatus } from '@prisma/client'
 import { EntityWithRelations, LayerConnectionWithEntities, EntityStore } from '@/lib/types'
 import { typeDef } from '@/lib/entityTypes'
+import { untracedEntityIds } from '@/lib/impact'
 
 export const useEntityStore = create<EntityStore>((set, get) => ({
   entities: new Map(),
@@ -187,6 +188,44 @@ export const useEntityStore = create<EntityStore>((set, get) => ({
     }))
   }
 }))
+
+// ---- derived: untraced cards ----
+
+let untracedMemo: {
+  entities: EntityStore['entities']
+  connections: EntityStore['connections']
+  layers: Map<string, number>
+  result: Set<string>
+} | null = null
+
+function sameLayers(layers: Map<string, number>, entities: EntityStore['entities']): boolean {
+  if (layers.size !== entities.size) return false
+  for (const [id, e] of entities) if (layers.get(id) !== e.layer) return false
+  return true
+}
+
+/**
+ * Ids of cards above the foundation with no chain of connections down to
+ * it (see untracedEntityIds in lib/impact.ts). Memoised: positions and text
+ * don't affect it, so a moved or edited card (a new `entities` Map with the
+ * same ids and layers) returns the same Set without walking the graph, and
+ * subscribers comparing by identity don't re-render.
+ */
+export function selectUntracedIds(state: Pick<EntityStore, 'entities' | 'connections'>): Set<string> {
+  const memo = untracedMemo
+  if (memo && memo.connections === state.connections) {
+    if (memo.entities === state.entities) return memo.result
+    if (sameLayers(memo.layers, state.entities)) {
+      memo.entities = state.entities
+      return memo.result
+    }
+  }
+  const layers = new Map<string, number>()
+  state.entities.forEach((e, id) => layers.set(id, e.layer))
+  const result = untracedEntityIds(state.entities.values(), state.connections.values())
+  untracedMemo = { entities: state.entities, connections: state.connections, layers, result }
+  return result
+}
 
 // Helper functions for working with entity data
 export const createEntityWithDefaults = (

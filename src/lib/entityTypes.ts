@@ -14,16 +14,19 @@ export interface LayerDef {
   /** Brand colour of the layer. Hex values and class names live in TONE
    *  (components/Marketing/brand.ts), mirrored by --color-l1..l4. */
   tone: 'blue' | 'green' | 'purple' | 'orange'
+  /** Layer colour as hex, for the canvas (card bands, connection lines),
+   *  which can't read CSS variables. Same values as --color-l1..l4. */
+  color: string
 }
 
 /** Layers in id order, foundation first. Stacked depictions show them the
  *  other way up (see LAYERS_TOP_DOWN): layer 4 at the top, layer 1 at the
  *  bottom, because everything above the foundation is built on it. */
 export const LAYERS: LayerDef[] = [
-  { id: 1, name: 'Jobs & Objectives', short: 'Jobs', blurb: 'User jobs, business objectives, and secondary considerations', tone: 'orange' },
-  { id: 2, name: 'Specifications', short: 'Specs', blurb: 'Functional specs, content requirements, and system needs', tone: 'purple' },
-  { id: 3, name: 'Interactions', short: 'Flows', blurb: 'Interaction flows and information architecture', tone: 'green' },
-  { id: 4, name: 'Interface Design', short: 'UI', blurb: 'Screens and components that deliver each interaction', tone: 'blue' },
+  { id: 1, name: 'Jobs & Objectives', short: 'Jobs', blurb: 'User jobs, business objectives, and secondary considerations', tone: 'orange', color: '#ff6b1a' },
+  { id: 2, name: 'Specifications', short: 'Specs', blurb: 'Functional specs, content requirements, and system needs', tone: 'purple', color: '#9466ff' },
+  { id: 3, name: 'Interactions', short: 'Flows', blurb: 'Interaction flows and information architecture', tone: 'green', color: '#17a85a' },
+  { id: 4, name: 'Interface Design', short: 'UI', blurb: 'Screens and components that deliver each interaction', tone: 'blue', color: '#2450e6' },
 ]
 
 /** Layer 1 is the protected foundation: what must stay true, with no
@@ -59,7 +62,7 @@ export interface EntityTypeDef {
   icon: LucideIcon
   /** Tailwind text colour class for icons */
   color: string
-  /** Card fill on the canvas */
+  /** Pastel fill, used only by marketing illustrations (canvas cards are white with a layer band) */
   fill: string
   /** Optional fields inside the entity's `data` JSON, in display order. New
    *  entities start with none; the inspector adds them on request. */

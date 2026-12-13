@@ -1,19 +1,22 @@
 'use client'
 
 import { memo, useState } from 'react'
-import { Group, Rect, Text, Circle } from 'react-konva'
+import { Group, Rect, Text } from 'react-konva'
 import Konva from 'konva'
-import { EntityWithRelations, EntityVisual } from '@/lib/types'
+import { EntityWithRelations } from '@/lib/types'
 import { typeDef } from '@/lib/entityTypes'
 import {
-  cardLayout, cardFieldAt, BODY_FONT, CARD_FONT_FAMILY, DETAILS_BUTTON, TITLE_FONT,
+  cardLayout, cardFieldAt, cardFontFamily, cardTypeLabel, labelRowLayout,
+  BAND_HEIGHT, BAND_RULE, BODY_FONT, DETAILS_BUTTON, LABEL_FONT, LABEL_ROW, TAG, TAG_FONT, TITLE_FONT,
 } from '@/lib/canvas/cardLayout'
 import { localAnchors } from '@/lib/canvas/connect'
 import { installKonvaTextMeasure } from './textMeasure'
 import { useDragStore, selectDragOffset } from '@/stores/dragStore'
 import { useConnectStore } from '@/stores/connectStore'
 import { useCanvasStore } from '@/stores/canvasStore'
-import { CONNECT_VISUALS, ConnectRole } from './connectVisuals'
+import { CONNECT_VISUALS, ConnectRole, LineStyle, OutlineStyle } from './connectVisuals'
+import { MonoText } from './MonoText'
+import { FLAG_HEX, INK, INK_SOFT, WHITE, layerColor } from './palette'
 
 // Measure card text with Konva from here on, so layout matches what is drawn.
 installKonvaTextMeasure()
@@ -22,12 +25,10 @@ export type CardTextField = 'title' | 'description'
 
 interface EntityNodeProps {
   entity: EntityWithRelations
-  visual: Partial<EntityVisual> & {
-    borderColor: string
-    borderStyle: 'solid' | 'dashed' | 'dotted'
-    opacity: number
-    highlight: boolean
-  }
+  /** Flagged by change tracking: shows the yellow REVIEW tag. */
+  isFlagged?: boolean
+  /** Above the foundation with no chain of connections down to it: dashed border and UNTRACED tag. */
+  isUntraced?: boolean
   isSelected: boolean
   /** The text box being edited in place (its text is drawn by the HTML overlay instead). */
   editingField?: CardTextField | null
@@ -57,21 +58,21 @@ interface EntityNodeProps {
   onDragEnd: (entityId: string, position: { x: number, y: number }) => void
 }
 
-const CORNER_RADIUS = 8
+/** Border by state, in the Slab style: flat ink, heavier when it matters. */
+const BORDER = { plain: 2, hovered: 3, selected: 4 }
+const UNTRACED_DASH = [6, 4]
 
-const DASHES: Record<'solid' | 'dashed' | 'dotted', number[]> = {
-  solid: [],
-  dashed: [10, 5],
-  dotted: [3, 3],
-}
+const TAG_TEXT = { review: 'REVIEW', untraced: 'UNTRACED' }
 
 /**
- * A card on the canvas: title and description only, never truncated (the
- * card grows to fit). Type is conveyed by the card colour; the details
- * button opens the inspector; edge handles (on hover/selection in Select
- * mode) start a connection.
+ * A card on the canvas, Slab style: white, square, 2px ink border, a band
+ * in its layer's colour across the top, a monospace label ("02 · FUNCTIONAL
+ * SPEC"), then title and description, never truncated (the card grows to
+ * fit). REVIEW (yellow) and UNTRACED (ink) tags sit at the right of the
+ * label row. The details button opens the inspector; edge handles (on
+ * hover/selection in Select mode) start a connection.
  *
- * Memoised: the canvas passes stable callbacks and constant visuals, so a
+ * Memoised: the canvas passes stable callbacks and plain flags, so a
  * card re-renders only when its own props change. While it is part of a
  * drag it also follows the transient drag offset (see stores/dragStore), and
  * while a connection is being made it tracks whether it is the target under
@@ -79,7 +80,8 @@ const DASHES: Record<'solid' | 'dashed' | 'dotted', number[]> = {
  */
 export const EntityNode = memo(function EntityNode({
   entity,
-  visual,
+  isFlagged = false,
+  isUntraced = false,
   isSelected,
   editingField = null,
   draft = null,
@@ -130,6 +132,10 @@ export const EntityNode = memo(function EntityNode({
   const def = typeDef(entity.type)
   const layout = cardLayout({ title, description }, { forceDescription: editingField === 'description' })
   const { width, height } = layout
+  const tags: string[] = []
+  if (isFlagged) tags.push(TAG_TEXT.review)
+  if (isUntraced) tags.push(TAG_TEXT.untraced)
+  const labelRow = labelRowLayout(cardTypeLabel(entity.layer, def.name), tags)
 
   const handleDoubleClick = (e: Konva.KonvaEventObject<Event>) => {
     if (!onEditText) return
@@ -137,14 +143,23 @@ export const EntityNode = memo(function EntityNode({
     onEditText(entity.id, local ? cardFieldAt(layout, local.y) : 'title')
   }
 
-  // Border: editing > connecting > reconciliation/selection
-  const connectStroke =
-    connectRole === 'source' ? CONNECT_VISUALS.source
-    : connectRole === 'target' ? (isHoverTarget ? CONNECT_VISUALS.hoverTarget : CONNECT_VISUALS.target)
+  // Border: connecting source > editing/selected > hovered > plain; dashed when untraced
+  const border: LineStyle = connectRole === 'source'
+    ? CONNECT_VISUALS.sourceBorder
+    : {
+        stroke: INK,
+        strokeWidth: isEditing || isSelected ? BORDER.selected
+          : isHovered && isInteractable ? BORDER.hovered
+          : BORDER.plain,
+        dash: isUntraced ? UNTRACED_DASH : [],
+      }
+  // Connect targets get a frame outside the card, so the card's own border still reads
+  const outline: OutlineStyle | null = connectRole === 'target'
+    ? (isHoverTarget ? CONNECT_VISUALS.hoverTargetOutline : CONNECT_VISUALS.targetOutline)
     : null
-  const stroke = isEditing ? '#3b82f6' : connectStroke?.stroke ?? visual.borderColor
-  const strokeWidth = isEditing ? 3 : connectStroke?.strokeWidth ?? (isSelected ? 3 : 2)
-  const dash = isEditing ? [] : connectStroke?.dash ?? DASHES[visual.borderStyle]
+
+  const titleFamily = cardFontFamily(TITLE_FONT.family)
+  const bodyFamily = cardFontFamily(BODY_FONT.family)
 
   return (
     <Group
@@ -163,26 +178,63 @@ export const EntityNode = memo(function EntityNode({
       onMouseLeave={isInteractable ? () => onMouseLeave?.() : undefined}
       listening={isInteractable}
     >
-      {/* Card */}
-      <Rect
-        width={width}
-        height={height}
-        fill={visual.backgroundColor || def.fill}
-        stroke={stroke}
-        strokeWidth={strokeWidth}
-        dash={dash}
-        cornerRadius={CORNER_RADIUS}
-        opacity={visual.opacity}
-        // Fill + stroke under a translucent (ghosted) layer would otherwise
-        // be drawn through an offscreen buffer for every card, every frame
-        perfectDrawEnabled={false}
-        shadowForStrokeEnabled={false}
-        // Shadows are costly to redraw; skip them while the card is moving
-        shadowEnabled={isInteractable && !isDragging && (isSelected || visual.highlight || isEditing || isHovered)}
-        shadowColor={isEditing ? 'rgba(59, 130, 246, 0.4)' : isHovered ? 'rgba(0, 0, 0, 0.2)' : 'rgba(0, 0, 0, 0.3)'}
-        shadowBlur={isEditing ? 12 : isSelected ? 8 : isHovered ? 6 : 4}
-        shadowOffset={isHovered ? { x: 0, y: 4 } : { x: 2, y: 2 }}
+      {outline && (
+        <Rect
+          x={-outline.offset}
+          y={-outline.offset}
+          width={width + outline.offset * 2}
+          height={height + outline.offset * 2}
+          stroke={outline.stroke}
+          strokeWidth={outline.strokeWidth}
+          dash={outline.dash}
+          listening={false}
+          perfectDrawEnabled={false}
+        />
+      )}
+
+      {/* Card surface (also the hit area). Everything here is flat: no
+          shadows, and perfectDraw off so a translucent (ghosted) layer
+          isn't drawn through an offscreen buffer for every card, every frame */}
+      <Rect width={width} height={height} fill={WHITE} perfectDrawEnabled={false} />
+
+      {/* Layer band and the ink rule under it */}
+      <Rect width={width} height={BAND_HEIGHT} fill={layerColor(entity.layer)} listening={false} perfectDrawEnabled={false} />
+      <Rect y={BAND_HEIGHT} width={width} height={BAND_RULE} fill={INK} listening={false} perfectDrawEnabled={false} />
+
+      {/* "02 · FUNCTIONAL SPEC", then tags at the right */}
+      <MonoText
+        x={labelRow.label.x}
+        y={LABEL_ROW.y}
+        height={LABEL_ROW.height}
+        text={labelRow.label.text}
+        font={LABEL_FONT}
+        fill={INK}
       />
+      {labelRow.tags.map(tag => {
+        const review = tag.text === TAG_TEXT.review
+        return (
+          <Group key={tag.text} x={tag.x} y={tag.y} listening={false}>
+            <Rect
+              width={tag.width}
+              height={tag.height}
+              fill={review ? FLAG_HEX : INK}
+              perfectDrawEnabled={false}
+            />
+            {review && (
+              // Flag yellow always gets an ink edge, as in the panels' FlagMark
+              <Rect x={0.75} y={0.75} width={tag.width - 1.5} height={tag.height - 1.5} stroke={INK} strokeWidth={1.5} perfectDrawEnabled={false} />
+            )}
+            <MonoText
+              x={TAG.padX}
+              y={0}
+              height={tag.height}
+              text={tag.text}
+              font={TAG_FONT}
+              fill={review ? INK : WHITE}
+            />
+          </Group>
+        )
+      })}
 
       {/* Title */}
       {editingField !== 'title' && (
@@ -193,9 +245,9 @@ export const EntityNode = memo(function EntityNode({
           text={title}
           fontSize={TITLE_FONT.size}
           lineHeight={TITLE_FONT.lineHeight}
-          fontFamily={CARD_FONT_FAMILY}
+          fontFamily={titleFamily}
           fontStyle="bold"
-          fill="#111827" // gray-900
+          fill={INK}
           wrap="word"
           listening={false}
           perfectDrawEnabled={false}
@@ -211,16 +263,31 @@ export const EntityNode = memo(function EntityNode({
           text={description}
           fontSize={BODY_FONT.size}
           lineHeight={BODY_FONT.lineHeight}
-          fontFamily={CARD_FONT_FAMILY}
-          fill="#374151" // gray-700
+          fontFamily={bodyFamily}
+          fill={INK_SOFT}
           wrap="word"
           listening={false}
           perfectDrawEnabled={false}
         />
       )}
 
+      {/* Border on top, so the band sits inside it */}
+      <Rect
+        width={width}
+        height={height}
+        stroke={border.stroke}
+        strokeWidth={border.strokeWidth}
+        dash={border.dash}
+        listening={false}
+        perfectDrawEnabled={false}
+      />
+
       {showDetailsButton && isInteractable && !isEditing && !isConnectionMode && !connectRole && (
-        <DetailsButton x={width - DETAILS_BUTTON.inset - DETAILS_BUTTON.size} y={DETAILS_BUTTON.inset} onPress={() => onOpenDetails?.(entity.id)} />
+        <DetailsButton
+          x={width - DETAILS_BUTTON.inset - DETAILS_BUTTON.size}
+          y={layout.title.y + (TITLE_FONT.size * TITLE_FONT.lineHeight - DETAILS_BUTTON.size) / 2}
+          onPress={() => onOpenDetails?.(entity.id)}
+        />
       )}
 
       {showHandles && isInteractable && !isEditing && !isDragging && !connectRole && onHandleDown && (
@@ -236,7 +303,7 @@ const setCursor = (e: Konva.KonvaEventObject<MouseEvent>, cursor: string) => {
 }
 
 /**
- * Four edge handles. Pressing one starts a connection drag; the press is kept
+ * Four edge handles, small solid ink squares. Pressing one starts a connection drag; the press is kept
  * from reaching the card and the stage so it neither moves the card nor pans.
  * Drawn at a constant screen size whatever the zoom.
  */
@@ -269,12 +336,15 @@ function ConnectHandles({ width, height, onPress }: { width: number; height: num
           onMouseLeave={(e) => { setHovered(null); setCursor(e, '') }}
         >
           {/* Larger invisible hit area for fingers */}
-          <Circle radius={h.hitRadius} fill="transparent" />
-          <Circle
-            radius={h.radius}
+          <Rect x={-h.hitSize / 2} y={-h.hitSize / 2} width={h.hitSize} height={h.hitSize} fill="transparent" />
+          <Rect
+            x={-h.size / 2}
+            y={-h.size / 2}
+            width={h.size}
+            height={h.size}
             fill={hovered === a.side ? h.hoverFill : h.fill}
-            stroke={h.stroke}
-            strokeWidth={h.strokeWidth}
+            stroke={hovered === a.side ? h.hoverStroke : undefined}
+            strokeWidth={hovered === a.side ? h.hoverStrokeWidth : 0}
             listening={false}
             perfectDrawEnabled={false}
           />
@@ -307,16 +377,10 @@ function DetailsButton({ x, y, onPress }: { x: number; y: number; onPress: () =>
     >
       {/* Larger invisible hit area for fingers */}
       <Rect x={-hitPad} y={-hitPad} width={size + hitPad * 2} height={size + hitPad * 2} fill="transparent" />
-      <Rect
-        width={size}
-        height={size}
-        cornerRadius={6}
-        fill={hover ? 'rgba(255, 255, 255, 1)' : 'rgba(255, 255, 255, 0.8)'}
-        stroke={hover ? 'rgba(17, 24, 39, 0.35)' : 'rgba(17, 24, 39, 0.15)'}
-        strokeWidth={1}
-      />
+      {/* Square, ink-edged; inverts on hover like the chrome's icon buttons */}
+      <Rect x={1} y={1} width={size - 2} height={size - 2} fill={hover ? INK : WHITE} stroke={INK} strokeWidth={2} />
       {[-5, 0, 5].map(dx => (
-        <Circle key={dx} x={size / 2 + dx} y={size / 2} radius={1.6} fill="#374151" listening={false} />
+        <Rect key={dx} x={size / 2 + dx - 1.5} y={size / 2 - 1.5} width={3} height={3} fill={hover ? WHITE : INK} listening={false} />
       ))}
     </Group>
   )

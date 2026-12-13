@@ -94,3 +94,73 @@ export function deletionImpact(id: string, edges: Edge[]): string[] {
   const rest = downstreamOf(id, edges).filter(x => !seen.has(x))
   return [...direct, ...rest]
 }
+
+/** What `untracedEntityIds` reads from an entity. */
+export interface TraceNode {
+  id: string
+  layer: number
+}
+
+/** What `untracedEntityIds` reads from a connection. */
+export interface TraceEdge {
+  fromEntityId: string
+  toEntityId: string
+  connectionType: string
+}
+
+/** The foundation layer every other layer must trace down to. */
+const FOUNDATION = 1
+
+/**
+ * IDs of cards above the foundation that nothing connects down to it.
+ *
+ * A card on layer 2+ is traced when a chain of connections leads from it to
+ * any layer-1 card, each step going to a card on the same layer or exactly
+ * one layer lower. Connections count in either direction; CONFLICTS_WITH
+ * never counts. Layer-1 cards are never untraced. Edges to unknown entities
+ * are ignored.
+ *
+ * Walks once from the whole foundation upwards (a step may go to the same
+ * layer or one higher), so it is linear in cards + connections and safe on
+ * cycles.
+ */
+export function untracedEntityIds(entities: Iterable<TraceNode>, connections: Iterable<TraceEdge>): Set<string> {
+  const layerOf = new Map<string, number>()
+  for (const e of entities) layerOf.set(e.id, e.layer)
+
+  const adjacent = new Map<string, string[]>()
+  const link = (a: string, b: string) => {
+    const list = adjacent.get(a)
+    if (list) list.push(b)
+    else adjacent.set(a, [b])
+  }
+  for (const c of connections) {
+    if (c.connectionType === 'CONFLICTS_WITH') continue
+    if (!layerOf.has(c.fromEntityId) || !layerOf.has(c.toEntityId)) continue
+    link(c.fromEntityId, c.toEntityId)
+    link(c.toEntityId, c.fromEntityId)
+  }
+
+  const traced = new Set<string>()
+  const queue: string[] = []
+  layerOf.forEach((layer, id) => {
+    if (layer <= FOUNDATION) { traced.add(id); queue.push(id) }
+  })
+  for (let i = 0; i < queue.length; i++) {
+    const id = queue[i]
+    const layer = layerOf.get(id)!
+    for (const next of adjacent.get(id) ?? []) {
+      if (traced.has(next)) continue
+      const step = layerOf.get(next)! - layer
+      // Walking up from the foundation: the reverse of a step that goes down by 0 or 1
+      if (step === 0 || step === 1) {
+        traced.add(next)
+        queue.push(next)
+      }
+    }
+  }
+
+  const untraced = new Set<string>()
+  layerOf.forEach((_layer, id) => { if (!traced.has(id)) untraced.add(id) })
+  return untraced
+}

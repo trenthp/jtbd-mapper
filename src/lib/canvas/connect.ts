@@ -1,12 +1,14 @@
 // Pure helpers for making a connection on the canvas: which cards a source
 // may connect to, hit-testing cards under the pointer, and the anchors the
-// preview line runs between. No React, no stores.
+// preview curve follows. No React, no stores.
 //
 // The layer rule mirrors the server (lib/api/connections.ts): a connection
 // joins cards on the same or adjacent layers. The client is a little
 // stricter about duplicates: a pair already connected in either direction
 // isn't offered again.
-import { ENTITY_WIDTH, entityHeight, entityCenter, Point, Positioned } from './geometry'
+import {
+  ENTITY_WIDTH, entityHeight, entityBox, pointBox, connectionRoute, Point, Positioned, type ConnectionRoute,
+} from './geometry'
 
 export interface ConnectableEntity extends Positioned {
   id: string
@@ -135,12 +137,11 @@ export function nearestAnchor(card: Positioned, point: Point): Anchor {
 }
 
 /**
- * Endpoints of the in-progress connection line: from the source anchor
- * facing the free end to either the pointer or, over a valid target, the
- * target's anchor facing the source.
+ * Route of the in-progress connection: from the source card to the pointer
+ * or, over a valid target, to that card. Uses the same side choice and
+ * curve as drawn connections (see connectionRoute in geometry.ts), so the
+ * preview turns into the line you get.
  */
-export function previewLine(source: Positioned, pointer: Point, target: Positioned | null): { from: Point; to: Point } {
-  const to = target ? nearestAnchor(target, entityCenter(source)) : pointer
-  const from = nearestAnchor(source, to)
-  return { from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y } }
+export function previewRoute(source: Positioned, pointer: Point, target: Positioned | null): ConnectionRoute {
+  return connectionRoute(entityBox(source), target ? entityBox(target) : pointBox(pointer))
 }

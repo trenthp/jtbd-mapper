@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo } from 'react'
 import { Stage, Layer } from 'react-konva'
 import Konva from 'konva'
 import { useCanvasStore } from '@/stores/canvasStore'
-import { useEntityStore } from '@/stores/entityStore'
+import { useEntityStore, selectUntracedIds } from '@/stores/entityStore'
 import { useHistoryStore } from '@/stores/historyStore'
 import { useConnectStore } from '@/stores/connectStore'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
@@ -18,7 +18,10 @@ import { SnapGuides, SelectionRect } from './CanvasOverlays'
 import { ConnectPreview, RaisedTargets } from './ConnectOverlay'
 import { ConnectRole } from './connectVisuals'
 import { OtherLayer } from './OtherLayer'
-import { getEntityVisual, getLayerBackgroundColor } from './layerVisuals'
+import { isFlaggedForReview } from './layerVisuals'
+import { useCardFontsVersion } from './textMeasure'
+import { PAPER } from './palette'
+import { ENTITY_WIDTH, ENTITY_HEIGHT } from '@/lib/canvas/geometry'
 import { useLayerData } from './hooks/useLayerData'
 import { useStageViewport } from './hooks/useStageViewport'
 import { useEntityDrag } from './hooks/useEntityDrag'
@@ -47,6 +50,10 @@ interface LayerCanvasProps {
 export function LayerCanvas({ width, height, layer, onCreateConnection, onNavigateToEntity }: LayerCanvasProps) {
   const entities = useEntityStore(s => s.entities)
   const reconciliationStates = useEntityStore(s => s.reconciliationStates)
+  // Memoised on ids, layers and connections only: moving or editing a card keeps the same Set
+  const untracedIds = useEntityStore(selectUntracedIds)
+  // Bumps once if the card fonts finish loading after first layout
+  const fontsVersion = useCardFontsVersion()
   // Subscriptions here re-render the whole canvas, so nothing that changes
   // per frame (viewport, drag offsets, guides, rubber band) is read here.
   const selectionState = useCanvasStore(s => s.selectionState)
@@ -96,7 +103,7 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
       // Centre an entity (given its top-left) in the visible area at the current zoom
       panTo: (x, y) => {
         const { viewport: v, setViewport } = useCanvasStore.getState()
-        setViewport({ x: width / 2 - (x + 100) * v.zoom, y: height / 2 - (y + 60) * v.zoom })
+        setViewport({ x: width / 2 - (x + ENTITY_WIDTH / 2) * v.zoom, y: height / 2 - (y + ENTITY_HEIGHT / 2) * v.zoom })
       },
     })
     return () => setViewActions({})
@@ -163,8 +170,8 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
     if (!stage) return
     // centre of the visible area, offset by half an entity
     paste({
-      x: (-stage.x() + width / 2) / stage.scaleX() - 100,
-      y: (-stage.y() + height / 2) / stage.scaleY() - 60,
+      x: (-stage.x() + width / 2) / stage.scaleX() - ENTITY_WIDTH / 2,
+      y: (-stage.y() + height / 2) / stage.scaleY() - ENTITY_HEIGHT / 2,
     })
   }, [paste, stageRef, width, height])
 
@@ -206,11 +213,11 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
   // ---- render ----
   return (
     <div
-      className="w-full h-full bg-gray-50 overflow-hidden relative"
-      // Layer tint as CSS: free, and independent of pan/zoom. touch-action
+      className="w-full h-full overflow-hidden relative"
+      // Paper ground as CSS: free, and independent of pan/zoom. touch-action
       // none hands every gesture on the canvas straight to our handlers
       // (no browser pan/zoom arbitration delay on touch).
-      style={{ backgroundImage: `linear-gradient(${getLayerBackgroundColor(layer)}, ${getLayerBackgroundColor(layer)})`, touchAction: 'none' }}
+      style={{ backgroundColor: PAPER, touchAction: 'none' }}
     >
       <Stage
         ref={stageRef}
@@ -227,8 +234,10 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
         style={{ cursor: isPanMode ? 'grab' : currentTool.cursor }}
       >
         {/* Static backdrop on its own canvas: grid and the ghosted other
-            layers. Never hit-tested, and not redrawn while a card is dragged. */}
-        <Layer listening={false}>
+            layers. Never hit-tested, and not redrawn while a card is dragged.
+            Both layers remount if the card fonts load late, so every card
+            re-measures its text. */}
+        <Layer listening={false} key={`backdrop-${fontsVersion}`}>
           <CanvasGrid gridSettings={gridSettings} />
 
           {/* Every other layer, faded by distance; farther layers paint first */}
@@ -240,13 +249,14 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
               entities={other.entities}
               connections={other.connections}
               reconciliationStates={reconciliationStates}
+              untracedIds={untracedIds}
             />
           ))}
         </Layer>
 
-        <Layer>
+        <Layer key={`current-${fontsVersion}`}>
           {raisedTargets.length > 0 && (
-            <RaisedTargets entities={raisedTargets} reconciliationStates={reconciliationStates} />
+            <RaisedTargets entities={raisedTargets} reconciliationStates={reconciliationStates} untracedIds={untracedIds} />
           )}
 
           {/* Current layer: connections behind entities */}
@@ -270,11 +280,8 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
             <EntityNode
               key={entity.id}
               entity={entity}
-              visual={getEntityVisual({
-                reconciliation: reconciliationStates.get(entity.id),
-                isSelected,
-                context: 'current',
-              })}
+              isFlagged={isFlaggedForReview(reconciliationStates.get(entity.id))}
+              isUntraced={untracedIds.has(entity.id)}
               isSelected={isSelected}
               editingField={editingField}
               draft={textEditing.draftFor(entity.id)}

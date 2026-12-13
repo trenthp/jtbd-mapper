@@ -3,7 +3,8 @@
 import { RefObject, useEffect, useLayoutEffect, useReducer, useRef } from 'react'
 import Konva from 'konva'
 import { EntityWithRelations } from '@/lib/types'
-import { cardLayout, BODY_FONT, CARD_FONT_FAMILY, TITLE_FONT } from '@/lib/canvas/cardLayout'
+import { cardLayout, cardFontFamily, BODY_FONT, TITLE_FONT } from '@/lib/canvas/cardLayout'
+import { INK, INK_SOFT } from './palette'
 import type { CardTextField } from './EntityNode'
 
 interface CardTextEditorProps {
@@ -112,19 +113,19 @@ export function CardTextEditor({ stageRef, entity, field, value, onChange, onCom
       placeholder={field === 'title' ? 'Title' : 'Add a description…'}
       rows={1}
       spellCheck
-      className="absolute z-10 block resize-none overflow-hidden border-0 bg-transparent p-0 m-0 outline-none placeholder:text-gray-400"
+      className="absolute z-10 block resize-none overflow-hidden border-0 bg-transparent p-0 m-0 outline-none placeholder:text-ink-faint"
       style={{
         left,
         top,
         width: box.width * k,
         transform: `scale(${zoom / k})`,
         transformOrigin: '0 0',
-        fontFamily: CARD_FONT_FAMILY,
+        fontFamily: cardFontFamily(font.family),
         fontSize: font.size * k,
         fontWeight: font.bold ? 700 : 400,
         lineHeight: font.lineHeight,
         letterSpacing: 'normal',
-        color: field === 'title' ? '#111827' : '#374151',
+        color: field === 'title' ? INK : INK_SOFT,
         whiteSpace: 'pre-wrap',
         overflowWrap: 'break-word',
       }}

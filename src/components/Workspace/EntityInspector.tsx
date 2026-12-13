@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowDownRight, ArrowLeft, ArrowRight, Check, Plus, Trash2, X } from 'lucide-react'
-import { useEntityStore } from '@/stores/entityStore'
+import { useEntityStore, selectUntracedIds } from '@/stores/entityStore'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { updateEntity, deleteSelection, markReviewed } from '@/lib/commands'
 import { downstreamOf } from '@/lib/impact'
@@ -56,6 +56,7 @@ export function EntityInspector({ entity, onNavigateToEntity }: EntityInspectorP
   const entities = useEntityStore(s => s.entities)
   const connections = useEntityStore(s => s.connections)
   const status = useEntityStore(s => s.reconciliationStates.get(entity.id))
+  const isUntraced = useEntityStore(s => selectUntracedIds(s).has(entity.id))
   const selectConnection = useCanvasStore(s => s.selectConnection)
   const clearSelection = useCanvasStore(s => s.clearSelection)
   const [busy, setBusy] = useState(false)
@@ -155,6 +156,13 @@ export function EntityInspector({ entity, onNavigateToEntity }: EntityInspectorP
             <Check className="h-4 w-4" aria-hidden="true" /> Mark reviewed
           </button>
         </div>
+      )}
+
+      {isUntraced && (
+        // Dashed ink, like the card's border when untraced
+        <p className="border-2 border-dashed border-ink px-3 py-2 text-sm text-ink">
+          <strong>Untraced:</strong> nothing connects this down to the foundation.
+        </p>
       )}
 
       <section className="space-y-3">

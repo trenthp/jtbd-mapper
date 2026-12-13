@@ -36,8 +36,8 @@ export const useCanvasStore = create<CanvasStore>((set) => ({
     isVisible: true,
     snapToGrid: false,
     gridSize: 20,
-    gridColor: '#e5e7eb',
-    gridOpacity: 0.5
+    gridColor: '#c9c5bb', // dots on paper (Slab)
+    gridOpacity: 1
   },
 
   currentTool: {
