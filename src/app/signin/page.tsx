@@ -41,15 +41,15 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
     <main className="site-root h-dvh overflow-y-auto bg-paper text-ink">
       <div className="flex min-h-full items-center justify-center px-4 py-12">
         <div className="w-full max-w-sm">
-          <div className="mb-8 text-center">
+          <div className="mb-8">
             <Wordmark />
-            <h1 className="mt-6 font-display text-2xl font-medium text-ink">Sign in</h1>
-            <p className="mt-1 text-sm text-ink-faint">to continue to your projects</p>
+            <h1 className="mt-8 font-display text-5xl leading-[0.98] font-black tracking-[-0.03em] text-ink">Sign in</h1>
+            <p className="mt-2 text-ink-soft">to continue to your projects</p>
           </div>
 
-          <div className="rounded-xl border border-rule bg-white p-6 shadow-sm">
+          <div className="border-2 border-ink bg-white p-6">
             {error && (
-              <p role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              <p role="alert" className="mb-4 border-2 border-danger px-3 py-2 text-sm font-medium text-danger">
                 {error}
               </p>
             )}
@@ -67,7 +67,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
                 <input type="hidden" name="callbackUrl" value={callbackUrl} />
                 <SubmitButton
                   pendingLabel="Redirecting…"
-                  className="flex w-full items-center justify-center gap-3 rounded-lg border border-rule bg-white px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-paper focus:outline-none focus-visible:ring-2 focus-visible:ring-l1 focus-visible:ring-offset-2 disabled:opacity-60"
+                  className="btn btn-secondary h-12 w-full gap-3 px-4 text-sm"
                 >
                   <GoogleIcon />
                   Continue with Google
@@ -76,17 +76,17 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
             )}
 
             {authProviders.google && authProviders.email && (
-              <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-wide text-ink-faint">
-                <span className="h-px flex-1 bg-rule" />
+              <div className="mono-label my-5 flex items-center gap-3 text-ink-faint">
+                <span className="h-[2px] flex-1 bg-ink" />
                 or
-                <span className="h-px flex-1 bg-rule" />
+                <span className="h-[2px] flex-1 bg-ink" />
               </div>
             )}
 
             {authProviders.email && (
               <form action={signInWithEmail} className="space-y-3">
                 <input type="hidden" name="callbackUrl" value={callbackUrl} />
-                <label htmlFor="email" className="block text-sm font-medium text-ink-soft">
+                <label htmlFor="email" className="mono-label block text-ink">
                   Email
                 </label>
                 <input
@@ -97,11 +97,11 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
                   autoComplete="email"
                   inputMode="email"
                   placeholder="you@example.com"
-                  className="block w-full rounded-lg border border-rule px-3 py-2.5 text-base text-ink placeholder:text-ink-faint focus:border-l1 focus:outline-none focus:ring-2 focus:ring-l1/30 sm:text-sm"
+                  className="field h-12 px-3 text-base"
                 />
                 <SubmitButton
                   pendingLabel="Sending…"
-                  className="w-full rounded-lg bg-ink px-4 py-2.5 text-sm font-medium text-paper transition-colors hover:bg-ink/85 focus:outline-none focus-visible:ring-2 focus-visible:ring-l1 focus-visible:ring-offset-2 disabled:opacity-60"
+                  className="btn btn-primary h-12 w-full px-4 text-sm"
                 >
                   Email me a sign-in link
                 </SubmitButton>
@@ -109,10 +109,10 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
             )}
           </div>
 
-          <p className="mt-6 text-center text-xs text-ink-faint">
+          <p className="mt-6 text-xs text-ink-soft">
             By continuing you agree to the{' '}
-            <a href="/terms" className="underline underline-offset-2 hover:text-ink">Terms</a> and{' '}
-            <a href="/privacy" className="underline underline-offset-2 hover:text-ink">Privacy Policy</a>.
+            <a href="/terms" className="font-medium text-ink underline underline-offset-2 hover:decoration-2">Terms</a> and{' '}
+            <a href="/privacy" className="font-medium text-ink underline underline-offset-2 hover:decoration-2">Privacy Policy</a>.
           </p>
         </div>
       </div>

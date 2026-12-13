@@ -2,27 +2,28 @@ import type { LayerDef } from '@/lib/entityTypes'
 
 type Tone = LayerDef['tone']
 
-/** Marketing colours for each layer tone. Hex values mirror the --color-l1..l4
- *  tokens in globals.css (SVG needs literal values); class names are spelled
- *  out so Tailwind can see them. */
-export const TONE: Record<Tone, {
-  hex: string
-  /** light sticky fill */
-  sticky: string
-  text: string
-  bg: string
-  soft: string
-  ring: string
-}> = {
-  orange: { hex: '#ff6b1a', sticky: '#ffe1d1', text: 'text-l1', bg: 'bg-l1', soft: 'bg-l1/10', ring: 'ring-l1/25' },
-  purple: { hex: '#9466ff', sticky: '#ebe3ff', text: 'text-l2', bg: 'bg-l2', soft: 'bg-l2/10', ring: 'ring-l2/25' },
-  green:  { hex: '#17a85a', sticky: '#d6f2e2', text: 'text-l3', bg: 'bg-l3', soft: 'bg-l3/10', ring: 'ring-l3/25' },
-  blue:   { hex: '#2450e6', sticky: '#dde5fc', text: 'text-l4', bg: 'bg-l4', soft: 'bg-l4/10', ring: 'ring-l4/25' },
+// Brand colours as literal values, for SVG and the Open Graph image, which
+// can't read CSS variables. They mirror the tokens in globals.css.
+export const INK = '#0b0b0b'
+export const PAPER = '#f1efea'
+export const WHITE = '#ffffff'
+/** Review flag: flat yellow, always with ink text or an ink edge. Kept well
+ *  apart from the foundation orange. */
+export const FLAG_HEX = '#ffd400'
+
+/** Layer colours by tone (see LAYERS in lib/entityTypes). `hex`/`bg` is the
+ *  solid block; `onHex`/`fg` is the text colour that reads on it. Class names
+ *  are spelled out so Tailwind can see them. */
+export const TONE: Record<Tone, { hex: string; onHex: string; bg: string; fg: string }> = {
+  orange: { hex: '#ff6b1a', onHex: INK, bg: 'bg-l1', fg: 'text-ink' },
+  purple: { hex: '#9466ff', onHex: INK, bg: 'bg-l2', fg: 'text-ink' },
+  green:  { hex: '#17a85a', onHex: INK, bg: 'bg-l3', fg: 'text-ink' },
+  blue:   { hex: '#2450e6', onHex: WHITE, bg: 'bg-l4', fg: 'text-white' },
 }
 
-export const FLAG_HEX = '#d9961a'
+/** "01" … "04" */
+export const layerNo = (id: number) => String(id).padStart(2, '0')
 
-export const INK = '#16161d'
-export const PAPER = '#f7f4ee'
+export const SITE_TAGLINE = 'Plan products from the foundation up'
 
 export const SIGN_IN_HREF = '/signin'
