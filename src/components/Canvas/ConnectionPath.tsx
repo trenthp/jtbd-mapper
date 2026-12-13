@@ -56,11 +56,12 @@ export const ConnectionPath = memo(function ConnectionPath({
   // Too short to draw (cards touching or overlapping)
   if (Math.hypot(route.to.x - route.from.x, route.to.y - route.from.y) <= 5) return null
 
-  // A connection fades like the farther of the layers it touches. Without a
+  // A connection fades like the nearer of the layers it touches, so every
+  // trace into or out of the current layer reads at full strength. Without a
   // current layer (other layers' groups) the group applies the fade.
   const opacity = isSelected || currentLayer === undefined
     ? 1
-    : layerOpacity(Math.max(Math.abs(fromEntity.layer - currentLayer), Math.abs(toEntity.layer - currentLayer)))
+    : layerOpacity(Math.min(Math.abs(fromEntity.layer - currentLayer), Math.abs(toEntity.layer - currentLayer)))
 
   const style = connectionStyle(connection.connectionType)
   const fromColor = layerColor(fromEntity.layer)

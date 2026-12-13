@@ -5,7 +5,8 @@ import { LayerCanvas } from '@/components/Canvas/LayerCanvas'
 import { CanvasToolStrip } from '@/components/Workspace/CanvasToolStrip'
 import { LayerNav } from '@/components/Workspace/LayerNav'
 import { useCanvasStore } from '@/stores/canvasStore'
-import { ENTITY_WIDTH, ENTITY_HEIGHT } from '@/lib/canvas/geometry'
+import { useEntityStore } from '@/stores/entityStore'
+import { ENTITY_WIDTH, ENTITY_HEIGHT, entityBox, findFreeSpot } from '@/lib/canvas/geometry'
 
 interface ProjectCanvasProps {
   currentLayer: number
@@ -32,13 +33,16 @@ export function ProjectCanvas({ currentLayer, onCreateEntity, onCreateConnection
     return () => observer.disconnect()
   }, [])
 
-  // Place new entities at the centre of the visible area
+  // Place new entities at the centre of the visible area, nudged to the
+  // nearest spot clear of every card on every layer (other layers show through)
   const createAtCenter = useCallback((type: string) => {
     const { viewport } = useCanvasStore.getState()
-    onCreateEntity(type, {
+    const centre = {
       x: (dimensions.width / 2 - viewport.x) / viewport.zoom - ENTITY_WIDTH / 2,
       y: (dimensions.height / 2 - viewport.y) / viewport.zoom - ENTITY_HEIGHT / 2,
-    })
+    }
+    const occupied = Array.from(useEntityStore.getState().entities.values()).map(entityBox)
+    onCreateEntity(type, findFreeSpot(centre, { width: ENTITY_WIDTH, height: ENTITY_HEIGHT }, occupied))
   }, [dimensions, onCreateEntity])
 
   return (

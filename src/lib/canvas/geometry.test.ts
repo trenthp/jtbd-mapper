@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import type { EntityWithRelations } from '@/lib/types'
 import {
+  findFreeSpot,
   ENTITY_WIDTH,
   ENTITY_HEIGHT,
   entityHeight,
@@ -253,5 +254,34 @@ describe('connection routing', () => {
   it('entityBox follows the card height', () => {
     const e = { positionX: 10, positionY: 20, title: 'T', description: 'word '.repeat(80) }
     expect(entityBox(e)).toEqual({ x: 10, y: 20, width: ENTITY_WIDTH, height: entityHeight(e) })
+  })
+})
+
+describe('findFreeSpot', () => {
+  const size = { width: 240, height: 104 }
+  const overlaps = (p: { x: number; y: number }, b: { x: number; y: number; width: number; height: number }) =>
+    p.x < b.x + b.width && b.x < p.x + size.width && p.y < b.y + b.height && b.y < p.y + size.height
+
+  it('keeps the preferred spot when it is clear', () => {
+    expect(findFreeSpot({ x: 0, y: 0 }, size, [{ x: 1000, y: 1000, width: 240, height: 104 }])).toEqual({ x: 0, y: 0 })
+  })
+
+  it('moves off a card sitting exactly on the preferred spot, staying close', () => {
+    const card = { x: 0, y: 0, width: 240, height: 104 }
+    const p = findFreeSpot({ x: 0, y: 0 }, size, [card], { gap: 24 })
+    expect(overlaps(p, card)).toBe(false)
+    expect(Math.hypot(p.x, p.y)).toBeLessThanOrEqual(300)
+  })
+
+  it('respects the gap', () => {
+    const card = { x: 0, y: 0, width: 240, height: 104 }
+    const p = findFreeSpot({ x: 0, y: 0 }, size, [card], { gap: 24 })
+    const clear = p.x >= 240 + 24 || p.x + 240 + 24 <= 0 || p.y >= 104 + 24 || p.y + 104 + 24 <= 0
+    expect(clear).toBe(true)
+  })
+
+  it('falls back to the preferred spot when nothing is free in range', () => {
+    const wall = { x: -5000, y: -5000, width: 10000, height: 10000 }
+    expect(findFreeSpot({ x: 0, y: 0 }, size, [wall], { maxRadius: 200 })).toEqual({ x: 0, y: 0 })
   })
 })

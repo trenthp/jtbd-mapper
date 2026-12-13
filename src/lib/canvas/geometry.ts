@@ -354,3 +354,35 @@ export function routeDirectionAt(r: ConnectionRoute, t: number): Point {
   }
   return { x: x / len, y: y / len }
 }
+
+/**
+ * The top-left position nearest to `preferred` where a `size` box overlaps
+ * none of `occupied` (with `gap` clear around it). Searches a grid of `step`
+ * out to `maxRadius`; falls back to `preferred` if everything is taken.
+ * Used so a new card never lands on top of a card on any layer.
+ */
+export function findFreeSpot(
+  preferred: Point,
+  size: { width: number; height: number },
+  occupied: Box[],
+  { gap = 24, step = 32, maxRadius = 1600 }: { gap?: number; step?: number; maxRadius?: number } = {},
+): Point {
+  const free = (p: Point) => occupied.every(b =>
+    p.x + size.width + gap <= b.x || b.x + b.width + gap <= p.x ||
+    p.y + size.height + gap <= b.y || b.y + b.height + gap <= p.y)
+  if (free(preferred)) return preferred
+
+  const n = Math.floor(maxRadius / step)
+  const offsets: Point[] = []
+  for (let i = -n; i <= n; i++) {
+    for (let j = -n; j <= n; j++) {
+      if ((i || j) && Math.hypot(i, j) <= n) offsets.push({ x: i * step, y: j * step })
+    }
+  }
+  offsets.sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))
+  for (const o of offsets) {
+    const p = { x: preferred.x + o.x, y: preferred.y + o.y }
+    if (free(p)) return p
+  }
+  return preferred
+}
