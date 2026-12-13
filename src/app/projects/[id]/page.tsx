@@ -152,18 +152,19 @@ export default function ProjectPage() {
 
   if (loading) {
     return (
-      <div className="h-dvh flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600" />
+      <div className="h-dvh flex items-center justify-center bg-paper" role="status" aria-label="Loading project">
+        <div className="h-10 w-10 animate-spin border-4 border-ink border-t-transparent" />
       </div>
     )
   }
 
   if (!project) {
     return (
-      <div className="h-dvh flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">Project not found</h1>
-          <p className="text-gray-600">The project you&apos;re looking for doesn&apos;t exist.</p>
+      <div className="h-dvh flex items-center justify-center bg-paper px-4 text-ink">
+        <div className="max-w-sm">
+          <h1 className="font-display text-4xl leading-[0.98] font-black tracking-[-0.03em] mb-3">Project not found</h1>
+          <p className="text-ink-soft mb-6">The project you&apos;re looking for doesn&apos;t exist, or isn&apos;t yours.</p>
+          <button onClick={() => router.push('/projects')} className="btn btn-primary h-11 px-4 text-sm">Back to projects</button>
         </div>
       </div>
     )
@@ -193,32 +194,32 @@ export default function ProjectPage() {
       />
 
       {showDeleteConfirm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full">
+        <div className="fixed inset-0 bg-ink/50 flex items-center justify-center z-50 p-4">
+          <div role="alertdialog" aria-modal="true" aria-labelledby="delete-project-title" className="bg-white border-2 border-ink p-6 max-w-md w-full text-ink">
             <div className="flex items-center gap-3 mb-4">
-              <div className="shrink-0 w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
-                <Trash2 className="h-5 w-5 text-red-600" />
+              <div className="shrink-0 w-10 h-10 border-2 border-danger flex items-center justify-center">
+                <Trash2 className="h-5 w-5 text-danger" aria-hidden="true" />
               </div>
               <div>
-                <h3 className="text-lg font-medium text-gray-900">Delete project</h3>
-                <p className="text-sm text-gray-500">This cannot be undone</p>
+                <h3 id="delete-project-title" className="text-xl font-black tracking-[-0.01em]">Delete project</h3>
+                <p className="mono-label text-ink-soft">This cannot be undone</p>
               </div>
             </div>
-            <p className="text-gray-700 mb-6">
-              Delete <strong>&quot;{project.name}&quot;</strong> and all of its entities and connections?
+            <p className="text-ink-soft mb-6">
+              Delete <strong className="text-ink">&quot;{project.name}&quot;</strong> and all of its entities and connections?
             </p>
             <div className="flex items-center justify-end gap-3">
               <button
                 onClick={() => setShowDeleteConfirm(false)}
                 disabled={isDeleting}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-md disabled:opacity-50"
+                className="btn btn-secondary h-11 px-4 text-sm"
               >
                 Cancel
               </button>
               <button
                 onClick={handleDeleteProject}
                 disabled={isDeleting}
-                className="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-md disabled:opacity-50"
+                className="btn btn-danger-solid h-11 px-4 text-sm"
               >
                 {isDeleting ? 'Deleting…' : 'Delete project'}
               </button>

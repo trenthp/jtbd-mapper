@@ -2,27 +2,18 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Layers, PanelLeft, Eye, EyeOff, Check } from 'lucide-react'
-import { LAYERS, LAYERS_TOP_DOWN, LayerDef } from '@/lib/entityTypes'
+import { FOUNDATION_LAYER_ID, LAYERS, LAYERS_TOP_DOWN } from '@/lib/entityTypes'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useEntityStore } from '@/stores/entityStore'
 import { useUIStore } from '@/stores/uiStore'
-
-const TONES: Record<LayerDef['tone'], { dot: string; active: string }> = {
-  orange: { dot: 'bg-l1', active: 'bg-l1/10 text-ink' },
-  purple: { dot: 'bg-l2', active: 'bg-l2/10 text-ink' },
-  green: { dot: 'bg-l3', active: 'bg-l3/10 text-ink' },
-  blue: { dot: 'bg-l4', active: 'bg-l4/10 text-ink' },
-}
-
-const iconBtn = (active: boolean) =>
-  `inline-flex items-center justify-center h-11 w-11 lg:h-10 lg:w-10 rounded-lg transition-colors ${
-    active ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100'
-  }`
+import { LayerChip } from '@/components/Marketing/LayerChip'
+import { FlagCount, floatingPanel, iconBtn } from './chrome'
 
 /**
  * Floating layer navigation, top-left of the canvas. Collapsed: the current
  * layer plus an expand toggle, with the outline toggle beneath. Expanded: all
- * layers stacked vertically and the other-layers visibility switch.
+ * layers as a stack (layer 4 at the top, the foundation at the bottom) and
+ * the other-layers visibility switch.
  */
 export function LayerNav() {
   const currentLayer = useCanvasStore(s => s.currentLayer)
@@ -57,24 +48,22 @@ export function LayerNav() {
 
   return (
     <div ref={ref} className="absolute left-3 top-3 z-20 flex flex-col items-start gap-2 max-w-[calc(100%-1.5rem)] pointer-events-none [&>*]:pointer-events-auto">
-      <div className="bg-white/95 backdrop-blur border border-gray-200 rounded-xl shadow-lg overflow-hidden w-64 max-w-full">
+      <div className={`${floatingPanel} w-64 max-w-full`}>
         {/* Current layer + expand toggle */}
-        <div className="flex items-center gap-1 p-1">
+        <div className="flex items-center">
           <button
             onClick={() => setExpanded(o => !o)}
-            className="flex-1 min-w-0 inline-flex items-center gap-2 h-11 lg:h-10 px-2 rounded-lg text-sm font-medium text-gray-900 hover:bg-gray-100 text-left"
+            className="flex-1 min-w-0 inline-flex items-center gap-2 h-11 lg:h-10 px-2 text-sm font-bold text-ink hover:bg-paper text-left"
             title="Switch layer"
             aria-expanded={expanded}
           >
-            <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${TONES[current.tone].dot}`} />
-            <span className="truncate">
-              <span className="text-gray-400 mr-1">L{current.id}</span>{current.name}
-            </span>
+            <LayerChip layer={current} />
+            <span className="truncate flex-1">{current.name}</span>
             <LayerBadges count={counts.get(current.id) ?? 0} flagged={flags.get(current.id) ?? 0} />
           </button>
           <button
             onClick={() => setExpanded(o => !o)}
-            className={iconBtn(expanded)}
+            className={`${iconBtn(expanded)} border-l-2 border-ink`}
             title={expanded ? 'Collapse layers' : 'Show all layers'}
             aria-label="Toggle layer list"
             aria-expanded={expanded}
@@ -84,48 +73,48 @@ export function LayerNav() {
         </div>
 
         {expanded && (
-          <div className="border-t border-gray-100 p-1" role="listbox" aria-label="Layer">
+          <div className="border-t-2 border-ink" role="listbox" aria-label="Layer, top to bottom">
             {LAYERS_TOP_DOWN.map(layer => {
               const active = layer.id === currentLayer
+              const foundation = layer.id === FOUNDATION_LAYER_ID
               return (
                 <button
                   key={layer.id}
                   role="option"
                   aria-selected={active}
                   onClick={() => pick(layer.id)}
-                  className={`w-full inline-flex items-center gap-2 h-11 lg:h-10 px-2 rounded-lg text-sm text-left ${
-                    active ? `${TONES[layer.tone].active} font-medium` : 'text-gray-700 hover:bg-gray-100'
-                  }`}
+                  className={`w-full flex items-center gap-2 min-h-11 lg:min-h-10 px-2 py-1 text-sm text-left ${
+                    foundation ? 'border-t-2 border-ink' : ''
+                  } ${active ? 'bg-ink text-paper font-bold' : 'text-ink hover:bg-paper'}`}
                   title={layer.blurb}
                 >
-                  <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${TONES[layer.tone].dot}`} />
-                  <span className="truncate flex-1">
-                    <span className="text-gray-400 mr-1">L{layer.id}</span>{layer.name}
+                  <LayerChip layer={layer} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{layer.name}</span>
+                    {foundation && <span className={`mono-label block ${active ? 'text-paper' : 'text-ink-soft'}`}>Foundation</span>}
                   </span>
-                  <LayerBadges count={counts.get(layer.id) ?? 0} flagged={flags.get(layer.id) ?? 0} />
-                  {active && <Check className="h-4 w-4 shrink-0" />}
+                  <LayerBadges count={counts.get(layer.id) ?? 0} flagged={flags.get(layer.id) ?? 0} inverted={active} />
+                  {active && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
                 </button>
               )
             })}
 
-            <div className="my-1 border-t border-gray-100" />
-
             <button
               onClick={() => setShowOthers(!showOthers)}
-              className="w-full inline-flex items-center gap-2 h-11 lg:h-10 px-2 rounded-lg text-sm text-gray-700 hover:bg-gray-100 text-left"
+              className="w-full inline-flex items-center gap-2 h-11 lg:h-10 px-2 border-t-2 border-ink text-sm text-ink hover:bg-paper text-left"
               aria-pressed={showOthers}
               title="Show the other layers faded behind this one"
             >
-              {showOthers ? <Eye className="h-4 w-4 shrink-0" /> : <EyeOff className="h-4 w-4 shrink-0 text-gray-400" />}
+              {showOthers ? <Eye className="h-4 w-4 shrink-0" /> : <EyeOff className="h-4 w-4 shrink-0 text-ink-soft" />}
               <span className="flex-1">Other layers</span>
-              <span className="text-xs text-gray-400">{showOthers ? 'Shown' : 'Hidden'}</span>
+              <span className="mono-label text-ink-soft">{showOthers ? 'Shown' : 'Hidden'}</span>
             </button>
           </div>
         )}
       </div>
 
       {/* Outline toggle, beneath the layer control */}
-      <div className="bg-white/95 backdrop-blur border border-gray-200 rounded-xl shadow-lg p-1">
+      <div className={floatingPanel}>
         <button
           onClick={toggleOutline}
           className={iconBtn(outlineOpen)}
@@ -140,15 +129,11 @@ export function LayerNav() {
   )
 }
 
-function LayerBadges({ count, flagged }: { count: number; flagged: number }) {
+function LayerBadges({ count, flagged, inverted = false }: { count: number; flagged: number; inverted?: boolean }) {
   return (
     <span className="inline-flex items-center gap-1 shrink-0">
-      <span className="text-xs px-1.5 rounded-full bg-gray-200 text-gray-600 tabular-nums">{count}</span>
-      {flagged > 0 && (
-        <span className="inline-flex items-center justify-center text-[10px] min-w-4 h-4 px-1 rounded-full bg-amber-500 text-white" title={`${flagged} flagged`}>
-          {flagged}
-        </span>
-      )}
+      <span className={`font-mono text-xs tabular-nums ${inverted ? 'text-paper' : 'text-ink-soft'}`} title={`${count} on this layer`}>{count}</span>
+      {flagged > 0 && <FlagCount count={flagged} />}
     </span>
   )
 }

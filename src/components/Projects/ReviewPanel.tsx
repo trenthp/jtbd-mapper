@@ -1,12 +1,14 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { AlertTriangle, ArrowDownRight, Check, CheckCircle2, Crosshair } from 'lucide-react'
+import { ArrowDownRight, Check, Crosshair } from 'lucide-react'
 import { useEntityStore } from '@/stores/entityStore'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { markReviewed } from '@/lib/commands'
 import { EntityWithRelations } from '@/lib/types'
 import { downstreamOf } from '@/lib/impact'
+import { LayerChip } from '@/components/Marketing/LayerChip'
+import { FlagMark, sectionHeading } from '@/components/Workspace/chrome'
 
 interface ReviewPanelProps {
   onNavigateToEntity: (entityId: string) => void
@@ -59,43 +61,46 @@ export function ReviewPanel({ onNavigateToEntity }: ReviewPanelProps) {
   return (
     <div className="p-4 space-y-6">
       <section>
-        <h3 className="text-sm font-medium text-gray-700 mb-1">Needs review</h3>
-        <p className="text-xs text-gray-500 mb-3">
-          Entities whose upstream jobs or specs changed since they were last looked at.
+        <h3 className={`${sectionHeading} mb-1`}>Needs review</h3>
+        <p className="text-sm text-ink-soft mb-3">
+          Cards built on something that changed since they were last checked.
         </p>
 
         {flagged.length === 0 ? (
-          <div className="flex items-center gap-2 text-sm text-gray-500 bg-gray-50 rounded-lg p-3">
-            <CheckCircle2 className="h-4 w-4 text-green-600" />
+          <div className="flex items-center gap-2 text-sm font-medium text-ink border-2 border-ink bg-paper p-3">
+            <Check className="h-4 w-4" aria-hidden="true" />
             Everything is in sync
           </div>
         ) : (
-          <ul className="space-y-2">
+          <ul className="space-y-3">
             {flagged.map(({ status, entity, trigger }) => (
-              <li key={entity.id} className="border border-amber-200 bg-amber-50 rounded-lg p-3">
-                <div className="flex items-start gap-2">
-                  <AlertTriangle className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
+              <li key={entity.id} className="border-2 border-ink bg-white">
+                <div className="flex items-start gap-2 p-3">
+                  <FlagMark className="mt-1" />
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium text-gray-900 truncate">{entity.title}</div>
-                    <div className="text-xs text-gray-500">L{entity.layer} · {formatType(entity.type)}</div>
-                    <div className="text-xs text-amber-800 mt-1">
-                      {trigger ? <>Upstream <strong>{trigger.title}</strong> changed</> : status.reason.replace(/^"(.*)" was deleted$/, 'Connected "$1" was deleted')}
+                    <div className="text-sm font-bold text-ink truncate">{entity.title}</div>
+                    <div className="mt-1 flex items-center gap-1.5">
+                      <LayerChip layer={entity.layer} />
+                      <span className="mono-label text-ink-soft truncate">{formatType(entity.type)}</span>
+                    </div>
+                    <div className="text-sm text-ink-soft mt-1.5">
+                      {trigger ? <><strong className="text-ink">{trigger.title}</strong> changed</> : status.reason.replace(/^"(.*)" was deleted$/, 'Connected "$1" was deleted')}
                     </div>
                   </div>
                 </div>
-                <div className="flex gap-2 mt-2">
+                <div className="flex border-t-2 border-ink">
                   <button
                     onClick={() => onNavigateToEntity(entity.id)}
-                    className="flex-1 inline-flex items-center justify-center gap-1 text-xs px-2 py-1.5 rounded border border-gray-200 bg-white hover:bg-gray-50"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 h-10 text-sm font-medium text-ink hover:bg-ink hover:text-paper"
                   >
-                    <Crosshair className="h-3 w-3" /> Go to
+                    <Crosshair className="h-3.5 w-3.5" aria-hidden="true" /> Go to
                   </button>
                   <button
                     onClick={() => handleReviewed(entity.id)}
                     disabled={busyId === entity.id}
-                    className="flex-1 inline-flex items-center justify-center gap-1 text-xs px-2 py-1.5 rounded bg-amber-600 text-white hover:bg-amber-700 disabled:opacity-50"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 h-10 text-sm font-bold border-l-2 border-ink bg-ink text-paper hover:bg-paper hover:text-ink disabled:opacity-50"
                   >
-                    <Check className="h-3 w-3" /> Reviewed
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" /> Reviewed
                   </button>
                 </div>
               </li>
@@ -105,29 +110,29 @@ export function ReviewPanel({ onNavigateToEntity }: ReviewPanelProps) {
       </section>
 
       <section>
-        <h3 className="text-sm font-medium text-gray-700 mb-1">Depends on selection</h3>
+        <h3 className={`${sectionHeading} mb-1`}>Built on the selection</h3>
         {!selectedEntity ? (
-          <p className="text-xs text-gray-500">Select one entity to see what would be affected by changing it.</p>
+          <p className="text-sm text-ink-soft">Select one card to see what a change to it would flag.</p>
         ) : downstream.length === 0 ? (
-          <p className="text-xs text-gray-500">
-            Nothing on a lower layer is connected to <strong>{selectedEntity.title}</strong> yet.
+          <p className="text-sm text-ink-soft">
+            Nothing above <strong className="text-ink">{selectedEntity.title}</strong> is connected to it yet.
           </p>
         ) : (
           <>
-            <p className="text-xs text-gray-500 mb-2">
-              Changing <strong>{selectedEntity.title}</strong> will flag {downstream.length}{' '}
+            <p className="text-sm text-ink-soft mb-2">
+              Changing <strong className="text-ink">{selectedEntity.title}</strong> will flag {downstream.length}{' '}
               {downstream.length === 1 ? 'entity' : 'entities'}:
             </p>
-            <ul className="space-y-1">
+            <ul className="space-y-0.5">
               {downstream.map(e => (
                 <li key={e.id}>
                   <button
                     onClick={() => onNavigateToEntity(e.id)}
-                    className="w-full flex items-center gap-2 text-left text-sm px-2 py-1.5 rounded hover:bg-gray-50"
+                    className="w-full flex items-center gap-2 text-left text-sm px-2 py-1.5 hover:bg-paper"
                   >
-                    <ArrowDownRight className="h-3.5 w-3.5 text-gray-400 shrink-0" />
+                    <ArrowDownRight className="h-3.5 w-3.5 text-ink-soft shrink-0" aria-hidden="true" />
                     <span className="truncate flex-1">{e.title}</span>
-                    <span className="text-xs text-gray-400">L{e.layer}</span>
+                    <LayerChip layer={e.layer} />
                   </button>
                 </li>
               ))}

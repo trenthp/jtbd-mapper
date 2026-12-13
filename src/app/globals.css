@@ -96,13 +96,14 @@ html:has(.page-scroll) body {
 }
 
 /* Buttons. `btn` is the shape; pair it with a colour (btn-primary,
-   btn-secondary, btn-danger) and size it at the call site (h-11 px-4 …). */
+   btn-secondary, btn-danger, btn-danger-solid) and size it at the call site (h-11 px-4 …). */
 @utility btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border: 2px solid var(--color-ink);
+  border-width: 2px;
+  border-style: solid;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
@@ -115,6 +116,7 @@ html:has(.page-scroll) body {
 }
 
 @utility btn-primary {
+  border-color: var(--color-ink);
   background-color: var(--color-ink);
   color: var(--color-paper);
   &:hover:not(:disabled) {
@@ -124,6 +126,7 @@ html:has(.page-scroll) body {
 }
 
 @utility btn-secondary {
+  border-color: var(--color-ink);
   background-color: #fff;
   color: var(--color-ink);
   &:hover:not(:disabled) {
@@ -139,6 +142,16 @@ html:has(.page-scroll) body {
   &:hover:not(:disabled) {
     background-color: var(--color-danger);
     color: #fff;
+  }
+}
+
+@utility btn-danger-solid {
+  border-color: var(--color-danger);
+  background-color: var(--color-danger);
+  color: #fff;
+  &:hover:not(:disabled) {
+    background-color: #fff;
+    color: var(--color-danger);
   }
 }
 

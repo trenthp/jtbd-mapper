@@ -81,8 +81,8 @@ async function markOnboarded() {
   if (!res.ok) throw new Error(`Failed to complete onboarding (${res.status})`)
 }
 
-const primaryBtn = 'inline-flex items-center h-9 px-3 bg-ink text-paper text-sm font-medium hover:bg-ink/85 disabled:opacity-50'
-const monoLabel = 'font-mono text-[11px] uppercase tracking-wider text-ink-faint'
+const primaryBtn = 'btn btn-primary h-11 lg:h-10 px-3 text-sm'
+const monoLabel = 'mono-label text-ink-soft'
 
 /**
  * First-run guide, docked in the workspace and never modal. Shown while the
@@ -136,21 +136,21 @@ export function OnboardingCoach({ projectId }: { projectId: string }) {
   else if (step === 'finish') action = { label: 'Finish', onClick: close }
 
   const placement = isMobile
-    ? 'relative order-first shrink-0 border-b border-ink/80'
-    : 'absolute right-3 top-3 z-20 w-80 max-w-[calc(100%-1.5rem)] border border-ink/80'
+    ? 'relative order-first shrink-0 border-b-2 border-ink'
+    : 'absolute right-3 top-3 z-20 w-80 max-w-[calc(100%-1.5rem)] border-2 border-ink'
 
   return (
     <aside className={`${placement} bg-white text-ink`} aria-label="Getting started guide">
-      <div className="flex items-center gap-2 px-3 h-10 border-b border-rule">
+      <div className="flex items-center gap-2 px-3 h-10 border-b-2 border-ink">
         <span className={monoLabel}>Guide {stepNumber}/{STEP_IDS.length}</span>
         {collapsed && <span className="flex-1 min-w-0 truncate text-sm font-medium">{copy.title}</span>}
         {!collapsed && <span className="flex-1" />}
-        <button onClick={close} className="h-8 px-1 text-xs text-ink-soft underline underline-offset-2 hover:text-ink shrink-0">
+        <button onClick={close} className="h-8 px-1 text-xs font-medium text-ink underline underline-offset-2 hover:decoration-2 shrink-0">
           Skip guide
         </button>
         <button
           onClick={() => setCollapsed(c => !c)}
-          className="inline-flex items-center justify-center h-8 w-8 -mr-1 text-ink-soft hover:text-ink"
+          className="inline-flex items-center justify-center h-8 w-8 -mr-1 text-ink hover:bg-ink hover:text-paper"
           aria-label={collapsed ? 'Expand guide' : 'Collapse guide'}
           aria-expanded={!collapsed}
         >
@@ -160,12 +160,12 @@ export function OnboardingCoach({ projectId }: { projectId: string }) {
 
       {!collapsed && (
         <div className="px-3 py-3" aria-live="polite">
-          <h2 className="text-base font-semibold leading-snug">{copy.title}</h2>
+          <h2 className="text-lg font-black leading-tight tracking-[-0.01em]">{copy.title}</h2>
           <p className="mt-1 text-sm text-ink-soft">{copy.body}</p>
           {action && (
             <div className="mt-3 flex items-center gap-2">
               <button onClick={action.onClick} disabled={busy} className={primaryBtn}>{action.label}</button>
-              {step === 'finish' && <span className="text-xs text-ink-faint">The guide won’t show again.</span>}
+              {step === 'finish' && <span className="text-xs text-ink-soft">The guide won’t show again.</span>}
             </div>
           )}
 
@@ -175,7 +175,7 @@ export function OnboardingCoach({ projectId }: { projectId: string }) {
                 const done = progress.done[id]
                 const isCurrent = id === step
                 return (
-                  <li key={id} className={`flex items-center gap-2 text-sm ${isCurrent ? 'text-ink font-medium' : done ? 'text-ink-soft' : 'text-ink-faint'}`}>
+                  <li key={id} className={`flex items-center gap-2 text-sm ${isCurrent ? 'text-ink font-bold' : done ? 'text-ink-soft' : 'text-ink-faint'}`}>
                     <span className="font-mono text-[11px] w-5 tabular-nums">{String(i + 1).padStart(2, '0')}</span>
                     <span className="flex-1">{stepCopy(id).label}</span>
                     {done && <Check className="h-3.5 w-3.5" aria-label="done" />}
