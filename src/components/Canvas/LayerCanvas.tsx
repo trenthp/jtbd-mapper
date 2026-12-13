@@ -1,11 +1,12 @@
 'use client'
 
-import { useCallback, useEffect } from 'react'
-import { Stage, Layer, Line } from 'react-konva'
+import { useCallback, useEffect, useMemo } from 'react'
+import { Stage, Layer } from 'react-konva'
 import Konva from 'konva'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useEntityStore } from '@/stores/entityStore'
 import { useHistoryStore } from '@/stores/historyStore'
+import { useConnectStore } from '@/stores/connectStore'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useClipboard } from '@/hooks/useClipboard'
 import { deleteSelection } from '@/lib/commands'
@@ -14,6 +15,8 @@ import { ConnectionPath } from './ConnectionPath'
 import { CardTextEditor } from './CardTextEditor'
 import { CanvasGrid } from './CanvasGrid'
 import { SnapGuides, SelectionRect } from './CanvasOverlays'
+import { ConnectPreview, RaisedTargets } from './ConnectOverlay'
+import { ConnectRole } from './connectVisuals'
 import { OtherLayer } from './OtherLayer'
 import { getEntityVisual, getLayerBackgroundColor } from './layerVisuals'
 import { useLayerData } from './hooks/useLayerData'
@@ -21,6 +24,7 @@ import { useStageViewport } from './hooks/useStageViewport'
 import { useEntityDrag } from './hooks/useEntityDrag'
 import { useStageInteractions } from './hooks/useStageInteractions'
 import { useCardTextEditing } from './hooks/useCardTextEditing'
+import { useConnecting } from './hooks/useConnecting'
 import { useUIStore } from '@/stores/uiStore'
 import { useIsTouch } from '@/hooks/useMediaQuery'
 
@@ -35,7 +39,8 @@ interface LayerCanvasProps {
   width: number
   height: number
   layer: number
-  onCreateConnection?: (fromEntityId: string, toEntityId: string) => void
+  /** Create a connection (undoably); rejects on failure. */
+  onCreateConnection?: (fromEntityId: string, toEntityId: string) => Promise<unknown> | void
   onNavigateToEntity?: (entityId: string) => void
 }
 
@@ -51,12 +56,16 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
   const currentTool = useCanvasStore(s => s.currentTool)
   const isPanMode = useCanvasStore(s => s.isPanMode)
   const showOtherLayers = useCanvasStore(s => s.showOtherLayers)
+  // Change only when a connection starts or ends
+  const connectSourceId = useConnectStore(s => s.sourceId)
+  const connectTargets = useConnectStore(s => s.validTargets)
   const setViewActions = useCanvasStore(s => s.setViewActions)
   const openInspector = useUIStore(s => s.openInspector)
   const isTouch = useIsTouch()
   const setSelectionState = useCanvasStore(s => s.setSelectionState)
   const clearSelection = useCanvasStore(s => s.clearSelection)
-  const { undo, redo } = useHistoryStore()
+  const undo = useHistoryStore(s => s.undo)
+  const redo = useHistoryStore(s => s.redo)
 
   const layers = useLayerData(layer)
   const { stageRef, zoomIn, zoomOut, zoomToFit, handleStageDragEnd } = useStageViewport(width, height)
@@ -93,20 +102,13 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
     return () => setViewActions({})
   }, [zoomIn, zoomOut, zoomToFit, setViewActions, width, height])
 
-  const createConnection = useCallback(async (from: string, to: string) => {
-    try {
-      await onCreateConnection?.(from, to)
-    } catch (error) {
-      console.error('Failed to create connection:', error)
-      alert('Failed to create connection. Please try again.')
-    }
-  }, [onCreateConnection])
+  const connect = useConnecting({ stageRef, layer, onCreateConnection })
 
   const interactions = useStageInteractions({
     stageRef,
     currentEntities: layers.currentEntities,
     isEditing,
-    onCreateConnection: createConnection,
+    connect,
   })
 
   // Alt+drag: leave a copy at the original position, keep dragging the original
@@ -185,6 +187,22 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
     isEnabled: !isEditing,
   })
 
+  // ---- connecting ----
+  const connectRole = (entityId: string): ConnectRole | null => {
+    if (!connectSourceId) return null
+    if (entityId === connectSourceId) return 'source'
+    return connectTargets.has(entityId) ? 'target' : 'invalid'
+  }
+  // Valid targets on the neighbouring layers, raised above the ghosted layers
+  const raisedTargets = useMemo(() => {
+    if (!connectSourceId) return []
+    return Array.from(connectTargets, id => entities.get(id))
+      .filter((e): e is NonNullable<typeof e> => !!e && e.layer !== layer)
+  }, [connectSourceId, connectTargets, entities, layer])
+  // Handles start a drag-to-connect from Select mode
+  const handlesEnabled = currentTool.type === 'select' && !connectionMode.isActive && !isPanMode &&
+    !connectSourceId && !isRectangleSelecting && !isEditing
+
   // ---- render ----
   return (
     <div
@@ -227,6 +245,10 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
         </Layer>
 
         <Layer>
+          {raisedTargets.length > 0 && (
+            <RaisedTargets entities={raisedTargets} reconciliationStates={reconciliationStates} />
+          )}
+
           {/* Current layer: connections behind entities */}
           {layers.currentConnections.map(connection => (
             <ConnectionPath
@@ -251,7 +273,6 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
               visual={getEntityVisual({
                 reconciliation: reconciliationStates.get(entity.id),
                 isSelected,
-                isConnectionSource: connectionMode.isActive && connectionMode.fromEntityId === entity.id,
                 context: 'current',
               })}
               isSelected={isSelected}
@@ -259,13 +280,14 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
               draft={textEditing.draftFor(entity.id)}
               isInteractable
               isConnectionMode={connectionMode.isActive}
-              isConnectionTarget={interactions.hoveredConnectionPoint?.entityId === entity.id}
+              connectRole={connectRole(entity.id)}
               isHovered={isHovered}
               showDetailsButton={isTouch || isHovered || isSelected}
+              // On touch there's no hover: handles show on the selected card
+              showHandles={handlesEnabled && (isTouch ? isSelected : isHovered || isSelected)}
               onOpenDetails={openDetails}
               onEditText={editText}
-              onConnectionPointHover={interactions.handleConnectionPointHover}
-              onConnectionPointLeave={interactions.handleConnectionPointLeave}
+              onHandleDown={connect.startHandleDrag}
               onMouseEnter={interactions.handleEntityHover}
               onMouseLeave={interactions.handleEntityHoverLeave}
               onClick={interactions.handleEntityClick}
@@ -276,21 +298,7 @@ export function LayerCanvas({ width, height, layer, onCreateConnection, onNaviga
             )
           })}
 
-          {interactions.connectionPreview && (
-            <Line
-              points={[
-                interactions.connectionPreview.from.x,
-                interactions.connectionPreview.from.y,
-                interactions.connectionPreview.to.x,
-                interactions.connectionPreview.to.y,
-              ]}
-              stroke="#2563eb"
-              strokeWidth={2}
-              dash={[5, 5]}
-              opacity={0.7}
-              listening={false}
-            />
-          )}
+          {connectSourceId && <ConnectPreview />}
 
           <SelectionRect />
           <SnapGuides />

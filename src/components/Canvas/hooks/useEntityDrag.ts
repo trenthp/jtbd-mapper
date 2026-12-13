@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useEntityStore } from '@/stores/entityStore'
 import { useDragStore } from '@/stores/dragStore'
+import { useConnectStore } from '@/stores/connectStore'
 import { moveEntities } from '@/lib/commands'
 import { Point } from '@/lib/canvas/geometry'
 import { DragGroup, dragGroup, dragMoves, dragOffset, snapDragPosition } from '@/lib/canvas/drag'
@@ -74,7 +75,7 @@ export function useEntityDrag({ currentEntities, editingEntityId, onAltDragStart
   const handleDragStart = useCallback((entityId: string): boolean => {
     const canvas = useCanvasStore.getState()
     if (latest.current.editingEntityId === entityId) return false
-    if (canvas.connectionMode.isActive) return false
+    if (canvas.connectionMode.isActive || useConnectStore.getState().sourceId) return false
 
     const selected = canvas.selectionState.selectedEntities
     const g = dragGroup(entityId, selected, useEntityStore.getState().entities)

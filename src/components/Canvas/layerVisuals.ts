@@ -37,14 +37,12 @@ export interface EntityVisualStyle {
 export interface EntityVisualInput {
   reconciliation?: ReconciliationStatus
   isSelected: boolean
-  isConnectionSource: boolean
   context: LayerContext
 }
 
 // Each variant is a constant so that a card's `visual` prop keeps its identity
 // between renders and memoised cards can skip re-rendering.
 const VISUALS = {
-  source: { borderColor: '#10b981', borderStyle: 'solid', opacity: 1, highlight: true },
   needsAttention: { borderColor: '#ff6b6b', borderStyle: 'dashed', opacity: 1, highlight: true },
   needsAttentionOther: { borderColor: '#ff6b6b', borderStyle: 'dashed', opacity: 1, highlight: false },
   // Stronger amber than the old #ffd93d, which vanished on yellow cards.
@@ -58,11 +56,10 @@ const VISUALS = {
 export function getEntityVisual({
   reconciliation,
   isSelected,
-  isConnectionSource,
   context,
 }: EntityVisualInput): EntityVisualStyle {
+  // Connection-making styles (source, targets) are in connectVisuals.ts
   const isCurrent = context === 'current'
-  if (isConnectionSource && isCurrent) return VISUALS.source
   switch (reconciliation?.state ?? ReconciliationState.SYNCED) {
     case ReconciliationState.NEEDS_ATTENTION:
       return isCurrent ? VISUALS.needsAttention : VISUALS.needsAttentionOther

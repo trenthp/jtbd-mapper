@@ -1,41 +1,35 @@
 import { RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import Konva from 'konva'
 import { useCanvasStore } from '@/stores/canvasStore'
-import { useEntityStore } from '@/stores/entityStore'
-import {
-  entitiesIntersectingRect,
-  entityCenter,
-  getConnectionPointPosition,
-  stageToWorld,
-  Point,
-} from '@/lib/canvas/geometry'
+import { entitiesIntersectingRect, stageToWorld, Point } from '@/lib/canvas/geometry'
 import { EntityWithRelations } from '@/lib/types'
+import type { useConnecting } from './useConnecting'
 
 interface Options {
   stageRef: RefObject<Konva.Stage | null>
   currentEntities: EntityWithRelations[]
   isEditing: boolean
-  onCreateConnection: (fromEntityId: string, toEntityId: string) => void
+  /** Connection making (Connect mode clicks/taps are routed to it). */
+  connect: ReturnType<typeof useConnecting>
 }
 
 /**
  * Pointer interactions on the stage and entities that are not drags:
- * selection (click, ctrl-click, rubber-band), connection mode with a preview
- * line and magnetic connection points, hover state, and spacebar panning.
+ * selection (click, ctrl-click, rubber-band), Connect-mode picks (handed to
+ * useConnecting), hover state, and spacebar panning.
  *
  * Handlers read store state when they run rather than subscribing to it, so
  * they keep their identity (memoised cards don't re-render) and a rubber-band
  * drag doesn't re-render the canvas on every move.
  */
-export function useStageInteractions({ stageRef, currentEntities, isEditing, onCreateConnection }: Options) {
-  const [connectionPreview, setConnectionPreview] = useState<{ from: Point; to: Point } | null>(null)
-  const [hoveredConnectionPoint, setHoveredConnectionPoint] = useState<{ entityId: string; point: string } | null>(null)
+export function useStageInteractions({ stageRef, currentEntities, isEditing, connect }: Options) {
   const [hoveredEntityId, setHoveredEntityId] = useState<string | null>(null)
 
-  const latest = useRef({ currentEntities, onCreateConnection })
+  const latest = useRef({ currentEntities })
   useEffect(() => {
-    latest.current = { currentEntities, onCreateConnection }
+    latest.current = { currentEntities }
   })
+  const { pickEntity, pickAt, trackPointer, consumeSuppressedClick } = connect
 
   const setIsPanMode = useCanvasStore(s => s.setIsPanMode)
 
@@ -44,11 +38,6 @@ export function useStageInteractions({ stageRef, currentEntities, isEditing, onC
     const pointer = stage?.getPointerPosition()
     return stage && pointer ? stageToWorld(stage, pointer) : null
   }, [stageRef])
-
-  const exitConnectionMode = useCallback(() => {
-    useCanvasStore.getState().setConnectionMode({ isActive: false, fromEntityId: undefined })
-    setConnectionPreview(null)
-  }, [])
 
   // ---- spacebar pan mode ----
   useEffect(() => {
@@ -78,15 +67,10 @@ export function useStageInteractions({ stageRef, currentEntities, isEditing, onC
   // ---- entity click / connection mode ----
   const handleEntityClick = useCallback((entityId: string, e: Konva.KonvaEventObject<MouseEvent>) => {
     const multiSelect = e.evt.ctrlKey || e.evt.metaKey
-    const { connectionMode, selectionState, setConnectionMode, setSelectionState } = useCanvasStore.getState()
+    const { connectionMode, selectionState, setSelectionState } = useCanvasStore.getState()
 
     if (connectionMode.isActive) {
-      if (connectionMode.fromEntityId && connectionMode.fromEntityId !== entityId) {
-        latest.current.onCreateConnection(connectionMode.fromEntityId, entityId)
-        exitConnectionMode()
-      } else {
-        setConnectionMode({ fromEntityId: entityId })
-      }
+      pickEntity(entityId)
       return
     }
 
@@ -97,11 +81,17 @@ export function useStageInteractions({ stageRef, currentEntities, isEditing, onC
       selectedEntities: selected,
       selectedConnections: multiSelect ? selectionState.selectedConnections : new Set(),
     })
-  }, [exitConnectionMode])
+  }, [pickEntity])
 
   const handleConnectionClick = useCallback((connectionId: string, e: Konva.KonvaEventObject<MouseEvent>) => {
     const multiSelect = e.evt.ctrlKey || e.evt.metaKey
-    const { selectionState, setSelectionState } = useCanvasStore.getState()
+    const { selectionState, setSelectionState, connectionMode } = useCanvasStore.getState()
+    if (connectionMode.isActive) {
+      // A line over a target card mustn't swallow the pick
+      const world = pointerWorldPos()
+      if (world) pickAt(world)
+      return
+    }
     const selected = multiSelect ? new Set(selectionState.selectedConnections) : new Set<string>()
     if (selected.has(connectionId)) selected.delete(connectionId)
     else selected.add(connectionId)
@@ -109,47 +99,37 @@ export function useStageInteractions({ stageRef, currentEntities, isEditing, onC
       selectedConnections: selected,
       selectedEntities: multiSelect ? selectionState.selectedEntities : new Set(),
     })
-  }, [])
+  }, [pointerWorldPos, pickAt])
 
-  // ---- connection points (magnetic preview) ----
-  const handleConnectionPointHover = useCallback((entityId: string, point: string) => {
-    const { connectionMode } = useCanvasStore.getState()
-    if (!connectionMode.isActive || connectionMode.fromEntityId === entityId) return
-    setHoveredConnectionPoint({ entityId, point })
-    const entities = useEntityStore.getState().entities
-    const target = entities.get(entityId)
-    const from = connectionMode.fromEntityId ? entities.get(connectionMode.fromEntityId) : undefined
-    if (target && from) {
-      setConnectionPreview({ from: entityCenter(from), to: getConnectionPointPosition(target, point) })
-    }
-  }, [])
-
-  const handleConnectionPointLeave = useCallback(() => setHoveredConnectionPoint(null), [])
   const handleEntityHover = useCallback((entityId: string) => setHoveredEntityId(entityId), [])
   const handleEntityHoverLeave = useCallback(() => setHoveredEntityId(null), [])
 
   // ---- stage background ----
   const handleStageClick = useCallback((e: Konva.KonvaEventObject<MouseEvent>) => {
     if (e.target !== stageRef.current) return
+    // The release of a handle drag isn't a click on the canvas
+    if (consumeSuppressedClick()) return
     const { connectionMode, rectangleSelection, setSelectionState } = useCanvasStore.getState()
-    if (connectionMode.isActive) exitConnectionMode()
-    else if (!rectangleSelection.isActive) {
+    if (connectionMode.isActive) {
+      // Empty canvas or a ghosted card on another layer (those don't listen)
+      const world = pointerWorldPos()
+      if (world) pickAt(world)
+    } else if (!rectangleSelection.isActive) {
       setSelectionState({ selectedEntities: new Set(), selectedConnections: new Set() })
     }
-  }, [stageRef, exitConnectionMode])
+  }, [stageRef, consumeSuppressedClick, pointerWorldPos, pickAt])
 
   const handleStageMouseMove = useCallback(() => {
     const { connectionMode, rectangleSelection, setRectangleSelection } = useCanvasStore.getState()
-    if (connectionMode.isActive && connectionMode.fromEntityId) {
+    if (connectionMode.isActive) {
       const world = pointerWorldPos()
-      const from = useEntityStore.getState().entities.get(connectionMode.fromEntityId)
-      if (world && from) setConnectionPreview({ from: entityCenter(from), to: world })
+      if (world) trackPointer(world)
     } else if (rectangleSelection.isActive && rectangleSelection.startPosition) {
       // Only the rubber band itself (SelectionRect) re-renders
       const world = pointerWorldPos()
       if (world) setRectangleSelection({ currentPosition: world })
     }
-  }, [pointerWorldPos])
+  }, [pointerWorldPos, trackPointer])
 
   const handleStageMouseDown = useCallback((e: Konva.KonvaEventObject<MouseEvent>) => {
     const { isPanMode, currentTool, connectionMode, dragState, setRectangleSelection } = useCanvasStore.getState()
@@ -184,13 +164,9 @@ export function useStageInteractions({ stageRef, currentEntities, isEditing, onC
   }, [])
 
   return {
-    connectionPreview,
-    hoveredConnectionPoint,
     hoveredEntityId,
     handleEntityClick,
     handleConnectionClick,
-    handleConnectionPointHover,
-    handleConnectionPointLeave,
     handleEntityHover,
     handleEntityHoverLeave,
     handleStageClick,

@@ -44,7 +44,6 @@ export const OtherLayer = memo(function OtherLayer({ layer, distance, entities, 
           visual={getEntityVisual({
             reconciliation: reconciliationStates.get(entity.id),
             isSelected: false,
-            isConnectionSource: false,
             context: 'other',
           })}
           isSelected={false}

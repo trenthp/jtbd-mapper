@@ -2,6 +2,7 @@
 
 import { useEffect, useCallback } from 'react'
 import { useCanvasStore } from '@/stores/canvasStore'
+import { cancelConnecting } from '@/stores/connectStore'
 
 interface KeyboardShortcutsProps {
   onDelete?: () => void
@@ -173,10 +174,10 @@ export function useKeyboardShortcuts({
         }
         break
 
-      // Clear selection
+      // Cancel a connection in progress / leave Connect mode, else clear selection
       case 'escape':
         preventDefault()
-        clearSelection()
+        if (!cancelConnecting()) clearSelection()
         break
 
       default:

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { MousePointer2, Hand, Zap, Plus, ChevronUp, Grid3x3, Maximize2 } from 'lucide-react'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { STICKY, typesForLayer, EntityTypeDef } from '@/lib/entityTypes'
+import { ConnectStatus } from './ConnectStatus'
 
 interface CanvasToolStripProps {
   /** Create an entity of `type` at the centre of the current view */
@@ -65,7 +66,7 @@ export function CanvasToolStrip({ onCreateEntity }: CanvasToolStripProps) {
         <button onClick={panTool} className={btn(currentTool.type === 'pan')} title="Pan (H)" aria-label="Pan tool" aria-pressed={currentTool.type === 'pan'}>
           <Hand className="h-5 w-5" />
         </button>
-        <button onClick={toggleConnect} className={btn(connectionMode.isActive)} title="Connect entities (C)" aria-label="Connect tool" aria-pressed={connectionMode.isActive}>
+        <button onClick={toggleConnect} className={btn(connectionMode.isActive)} title="Connect: tap a card, then another (C)" aria-label="Connect tool" aria-pressed={connectionMode.isActive}>
           <Zap className="h-5 w-5" />
         </button>
 
@@ -106,6 +107,9 @@ export function CanvasToolStrip({ onCreateEntity }: CanvasToolStripProps) {
         <button onClick={() => viewActions.zoomToFit?.()} className={btn(false)} title="Zoom to fit (Ctrl+0)" aria-label="Zoom to fit">
           <Maximize2 className="h-5 w-5" />
         </button>
+
+        {/* Connect mode / connection feedback, just above the strip */}
+        {!typesOpen && <ConnectStatus />}
 
         {typesOpen && (
           <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 max-w-[calc(100vw-1.5rem)] max-h-[60dvh] overflow-y-auto bg-white border border-gray-200 rounded-lg shadow-lg py-1">
